@@ -1,0 +1,28 @@
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: keycloak-db-archive
+  namespace: keycloak
+spec:
+  configuration:
+    data:
+      compression: gzip
+      jobs: 2
+    destinationPath: s3://homelab-cnpg/keycloak-db
+    endpointURL: https://881a1bbc837d9267838abe31ea386ef7.r2.cloudflarestorage.com
+    s3AddressingStyle: path
+    s3Credentials:
+      accessKeyId:
+        key: ACCESS_KEY_ID
+        name: keycloak-db-archive
+      region:
+        key: REGION
+        name: keycloak-db-archive
+      secretAccessKey:
+        key: ACCESS_SECRET_KEY
+        name: keycloak-db-archive
+    wal:
+      compression: gzip
+      maxParallel: 2
+  retentionPolicy: "7d"

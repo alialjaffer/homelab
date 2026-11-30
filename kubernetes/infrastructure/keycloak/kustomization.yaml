@@ -3,6 +3,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - postgres-cluster.yaml
+  - scheduled-backup.yaml
+  - objectstore.yaml
+  - objectstore-secret.sealed.yaml
   - keycloak.yaml
   - keycloak-realm-homelab.yaml
   - keycloak-realm-external-users.yaml

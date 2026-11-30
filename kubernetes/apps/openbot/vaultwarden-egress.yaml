@@ -1,0 +1,33 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vaultwarden-egress
+  namespace: openbot
+  annotations:
+    tailscale.com/tailnet-fqdn: vaultwarden.tail6c5083.ts.net
+spec:
+  type: ExternalName
+  externalName: placeholder
+  ports:
+    - name: https
+      port: 443
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openbot-vaultwarden-egress
+  namespace: tailscale
+spec:
+  type: ClusterIP
+  clusterIP: 10.111.255.250
+  selector:
+    tailscale.com/parent-resource: vaultwarden-egress
+    tailscale.com/parent-resource-ns: openbot
+    tailscale.com/parent-resource-type: svc
+  ports:
+    - name: https
+      port: 443
+      targetPort: 443
+      protocol: TCP

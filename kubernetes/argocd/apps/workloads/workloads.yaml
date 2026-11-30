@@ -33,6 +33,12 @@ spec:
           kind: CronJob
           jsonPointers:
             - /spec/suspend
+        - group: ""
+          kind: Service
+          name: vaultwarden-egress
+          namespace: openbot
+          jsonPointers:
+            - /spec/externalName
       source:
         repoURL: git@github.com:aliAljaffer/homelab.git
         targetRevision: main

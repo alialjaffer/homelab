@@ -8,18 +8,11 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
-            "k8s:io.kubernetes.pod.namespace": cloudflare-tunnel-system
+            "k8s:io.kubernetes.pod.namespace": tailscale
       toPorts:
         - ports:
             - port: "80"
               protocol: TCP
-          rules:
-            http:
-              - path: '/$'
-              - path: '/(api|identity|notifications|attachments|icons|sends|events)(/|\?|$)'
-              - path: '/(sso|connect|twofactor|two-step|services|platform|alive)(/|\?|$)'
-              - path: '/(app|images|css|locales|assets|fonts|scripts)(/|\?|$)'
-              - path: '/[A-Za-z0-9._-]+\.(js|css|json|png|svg|ico|xml|woff2?|html|txt|webmanifest)(\?.*)?$'
     - fromEntities:
         - host
       toPorts:

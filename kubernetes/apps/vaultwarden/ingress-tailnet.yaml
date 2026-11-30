@@ -1,0 +1,25 @@
+---
+# Classic per-ingress Tailscale proxy mode (no tailscale.com/proxy-group
+# annotation). The shared tailnet-ingress ProxyGroup needs a svc:vaultwarden
+# auto-approver and grant in policy.hujson before it can serve a new name;
+# the standalone proxy is already covered by the member -> tag:k8s grant.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vaultwarden-tailnet
+  namespace: vaultwarden
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - vaultwarden
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vaultwarden
+                port:
+                  number: 80

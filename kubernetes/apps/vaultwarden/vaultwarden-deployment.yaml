@@ -32,7 +32,7 @@ spec:
         - name: TZ
           value: Asia/Riyadh
         - name: DOMAIN
-          value: "https://vw.alialjaffer.com"
+          value: "https://vaultwarden.tail6c5083.ts.net"
         - name: SIGNUPS_ALLOWED
           value: "false"
         - name: ENABLE_WEBSOCKET

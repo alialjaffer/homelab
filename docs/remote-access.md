@@ -71,12 +71,13 @@ leaves the overlapping network or the two subnets differ.
 ## Web UIs without the subnet route
 
 LAN-only UIs are reachable off-LAN by name over the tailnet, so an overlapping
-subnet no longer blocks the browser. `kubernetes/infrastructure/tailnet-access/`
-publishes them with a `ProxyGroup` and one `Ingress` per app, which proxies to
-the same ClusterIP the LAN route uses:
+subnet no longer blocks the browser. A Tailscale `Ingress` publishes each app
+by name, proxying to the same ClusterIP the LAN route uses. Most use the
+`tailnet-ingress` `ProxyGroup` in `kubernetes/infrastructure/tailnet-access/`;
+vaultwarden keeps its own per-Ingress proxy in `kubernetes/apps/vaultwarden/`:
 
 ```bash
-for h in argocd pihole stremio minio nexotv; do
+for h in argocd pihole stremio minio nexotv vaultwarden; do
   curl -s -o /dev/null -w "$h %{http_code}\n" "https://$h.<tailnet>.ts.net"
 done
 ```

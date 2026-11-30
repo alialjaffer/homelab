@@ -3,7 +3,8 @@ kind: PersistentVolumeClaim
 metadata:
   name: vaultwarden-pvc
   namespace: vaultwarden
-  annotations:
+  labels:
+    recurring-job.longhorn.io/source: enabled
     recurring-job-group.longhorn.io/offsite: enabled
 spec:
   storageClassName: longhorn

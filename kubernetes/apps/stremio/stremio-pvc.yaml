@@ -3,7 +3,8 @@ kind: PersistentVolumeClaim
 metadata:
   name: stremio-data
   namespace: stremio
-  annotations:
+  labels:
+    recurring-job.longhorn.io/source: enabled
     recurring-job-group.longhorn.io/offsite: enabled
 spec:
   storageClassName: longhorn

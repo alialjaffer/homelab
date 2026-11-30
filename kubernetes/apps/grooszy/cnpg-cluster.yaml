@@ -11,6 +11,12 @@ spec:
     size: 10Gi
     storageClass: longhorn
   enableSuperuserAccess: false
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: grooszy-db-archive
+        serverName: grooszy-db
   backup:
     target: prefer-standby
     volumeSnapshot:

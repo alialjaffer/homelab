@@ -1,0 +1,28 @@
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: grooszy-db-archive
+  namespace: grooszy
+spec:
+  configuration:
+    data:
+      compression: gzip
+      jobs: 2
+    destinationPath: s3://homelab-cnpg/grooszy-db
+    endpointURL: https://881a1bbc837d9267838abe31ea386ef7.r2.cloudflarestorage.com
+    s3AddressingStyle: path
+    s3Credentials:
+      accessKeyId:
+        key: ACCESS_KEY_ID
+        name: grooszy-db-archive
+      region:
+        key: REGION
+        name: grooszy-db-archive
+      secretAccessKey:
+        key: ACCESS_SECRET_KEY
+        name: grooszy-db-archive
+    wal:
+      compression: gzip
+      maxParallel: 2
+  retentionPolicy: "7d"

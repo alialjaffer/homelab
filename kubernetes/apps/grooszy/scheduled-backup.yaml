@@ -5,9 +5,13 @@ metadata:
   name: grooszy-db-backup
   namespace: grooszy
 spec:
-  schedule: "0 0 2 * * *"
+  schedule: "0 30 2 * * *"
   cluster:
     name: grooszy-db
-  method: volumeSnapshot
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+    parameters:
+      barmanObjectName: grooszy-db-archive
   immediate: true
   target: prefer-standby

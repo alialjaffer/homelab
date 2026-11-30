@@ -5,6 +5,8 @@ resources:
   - namespace.yaml
   - cnpg-cluster.yaml
   - scheduled-backup.yaml
+  - objectstore.yaml
+  - objectstore-secret.sealed.yaml
   - fai-postgres.sealed.yaml
   - attachments-pvc.yaml
   - backend-deployment.yaml

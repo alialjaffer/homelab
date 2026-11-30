@@ -5,9 +5,13 @@ metadata:
   name: fai-db-backup
   namespace: fai
 spec:
-  schedule: "0 0 3 * * *"
+  schedule: "0 15 3 * * *"
   cluster:
     name: fai-db
-  method: volumeSnapshot
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+    parameters:
+      barmanObjectName: fai-db-archive
   immediate: true
   target: prefer-standby

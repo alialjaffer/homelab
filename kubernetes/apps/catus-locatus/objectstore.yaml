@@ -1,0 +1,28 @@
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: catus-locatus-db-archive
+  namespace: catus-locatus
+spec:
+  configuration:
+    data:
+      compression: gzip
+      jobs: 2
+    destinationPath: s3://homelab-cnpg/catus-locatus-db
+    endpointURL: https://881a1bbc837d9267838abe31ea386ef7.r2.cloudflarestorage.com
+    s3AddressingStyle: path
+    s3Credentials:
+      accessKeyId:
+        key: ACCESS_KEY_ID
+        name: catus-locatus-db-archive
+      region:
+        key: REGION
+        name: catus-locatus-db-archive
+      secretAccessKey:
+        key: ACCESS_SECRET_KEY
+        name: catus-locatus-db-archive
+    wal:
+      compression: gzip
+      maxParallel: 2
+  retentionPolicy: "7d"

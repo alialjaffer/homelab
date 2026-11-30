@@ -1,0 +1,17 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: catus-locatus-db-backup
+  namespace: catus-locatus
+spec:
+  schedule: "0 45 2 * * *"
+  cluster:
+    name: catus-locatus-db
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+    parameters:
+      barmanObjectName: catus-locatus-db-archive
+  immediate: true
+  target: prefer-standby

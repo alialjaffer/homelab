@@ -1,0 +1,28 @@
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: hindsight-db-archive
+  namespace: hindsight
+spec:
+  configuration:
+    data:
+      compression: gzip
+      jobs: 2
+    destinationPath: s3://homelab-cnpg/hindsight-db
+    endpointURL: https://881a1bbc837d9267838abe31ea386ef7.r2.cloudflarestorage.com
+    s3AddressingStyle: path
+    s3Credentials:
+      accessKeyId:
+        key: ACCESS_KEY_ID
+        name: hindsight-db-archive
+      region:
+        key: REGION
+        name: hindsight-db-archive
+      secretAccessKey:
+        key: ACCESS_SECRET_KEY
+        name: hindsight-db-archive
+    wal:
+      compression: gzip
+      maxParallel: 2
+  retentionPolicy: "7d"

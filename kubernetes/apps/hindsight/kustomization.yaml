@@ -7,6 +7,8 @@ resources:
   - hindsight-env.sealed.yaml
   - cnpg-cluster.yaml
   - scheduled-backup.yaml
+  - objectstore.yaml
+  - objectstore-secret.sealed.yaml
   - networkpolicy.yaml
   - ingress-tailnet.yaml
   - memory-store-deploy-key.sealed.yaml

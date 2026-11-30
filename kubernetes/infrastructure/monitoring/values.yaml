@@ -106,6 +106,8 @@ grafana:
     enabled: true
     storageClassName: longhorn
     size: 5Gi
+    annotations:
+      recurring-job-group.longhorn.io/offsite: enabled
 
   resources:
     requests:

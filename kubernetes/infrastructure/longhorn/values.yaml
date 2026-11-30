@@ -1,5 +1,6 @@
 ---
 defaultSettings:
+  backupTargetCredentialSecret: longhorn-backup-secret
   defaultReplicaCount: "2"
   defaultDataLocality: best-effort
   storageReservedPercentageForDefaultDisk: "15"

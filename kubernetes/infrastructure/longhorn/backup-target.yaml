@@ -5,5 +5,5 @@ metadata:
   name: default
   namespace: longhorn-system
 spec:
-  backupTargetURL: ""
+  backupTargetURL: "s3://homelab-longhorn@auto/"
   pollInterval: 5m0s

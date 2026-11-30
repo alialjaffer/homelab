@@ -4,6 +4,8 @@ kind: PersistentVolumeClaim
 metadata:
   name: couchdb
   namespace: livesync
+  annotations:
+    recurring-job-group.longhorn.io/offsite: enabled
 spec:
   storageClassName: longhorn
   accessModes: ["ReadWriteOnce"]

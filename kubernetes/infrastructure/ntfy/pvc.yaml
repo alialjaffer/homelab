@@ -4,6 +4,8 @@ kind: PersistentVolumeClaim
 metadata:
   name: ntfy-data
   namespace: ntfy
+  annotations:
+    recurring-job-group.longhorn.io/offsite: enabled
 spec:
   storageClassName: longhorn
   resources:

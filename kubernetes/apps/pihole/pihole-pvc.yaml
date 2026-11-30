@@ -3,6 +3,8 @@ kind: PersistentVolumeClaim
 metadata:
   name: pihole-pvc
   namespace: pihole
+  annotations:
+    recurring-job-group.longhorn.io/offsite: enabled
 spec:
   storageClassName: longhorn
   resources:

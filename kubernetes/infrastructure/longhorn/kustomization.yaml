@@ -5,3 +5,4 @@ resources:
   - volume-snapshot-class.yaml
   - longhorn-backup-secret.sealed.yaml
   - backup-target.yaml
+  - recurring-job.yaml

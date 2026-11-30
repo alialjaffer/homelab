@@ -18,6 +18,12 @@ spec:
         login: true
         passwordSecret:
           name: umami-grafana-ro
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: umami-db-archive
+        serverName: umami-db
   backup:
     target: prefer-standby
     volumeSnapshot:

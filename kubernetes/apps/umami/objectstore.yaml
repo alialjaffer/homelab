@@ -1,0 +1,28 @@
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: umami-db-archive
+  namespace: umami
+spec:
+  configuration:
+    data:
+      compression: gzip
+      jobs: 2
+    destinationPath: s3://homelab-cnpg/umami-db
+    endpointURL: https://881a1bbc837d9267838abe31ea386ef7.r2.cloudflarestorage.com
+    s3AddressingStyle: path
+    s3Credentials:
+      accessKeyId:
+        key: ACCESS_KEY_ID
+        name: umami-db-archive
+      region:
+        key: REGION
+        name: umami-db-archive
+      secretAccessKey:
+        key: ACCESS_SECRET_KEY
+        name: umami-db-archive
+    wal:
+      compression: gzip
+      maxParallel: 2
+  retentionPolicy: "7d"

@@ -58,21 +58,71 @@ kubectl -n openbot exec -it openbot-0 -- openbot login
 After login, name the server and connect providers from the OpenBot app. The container has no
 published port. Clients reach it through the account server and TURN.
 
-## Upgrades
+## Backup runbook
 
-Never start an older tag against migrated data. For each upgrade:
+The PVC holds the database, the keyring, and the keyring password. Keep them together. Longhorn
+has no off-cluster backup target, so a VolumeSnapshot is local to the cluster and protects against
+app mistakes, not node or site loss.
+
+1. Stop the only writer and wait for the pod to exit:
+
+   ```sh
+   kubectl -n openbot scale statefulset openbot --replicas=0
+   kubectl -n openbot wait --for=delete pod/openbot-0 --timeout=120s
+   ```
+
+2. Snapshot the whole volume:
+
+   ```sh
+   name=openbot-data-$(date -u +%Y%m%d%H%M)
+   cat <<EOF | kubectl apply -f -
+   apiVersion: snapshot.storage.k8s.io/v1
+   kind: VolumeSnapshot
+   metadata:
+     name: $name
+     namespace: openbot
+   spec:
+     volumeSnapshotClassName: longhorn-snapshot
+     source:
+       persistentVolumeClaimName: openbot-data
+   EOF
+   ```
+
+3. Start the writer again:
+
+   ```sh
+   kubectl -n openbot scale statefulset openbot --replicas=1
+   ```
+
+4. Test the restore in a scratch namespace. Restore the snapshot into a new PVC, start a second
+   OpenBot with a different name, and keep it signed out. Never run it against the live volume.
+
+## Upgrade runbook
+
+Never start an older tag against migrated data. An older OpenBot cannot open a database that a
+newer one migrated.
 
 1. Read the release notes and confirm the new tag is newer than the running one.
 2. Diff `docker/compose.yaml` and `docker/seccomp.json` at the new tag against the deployed copies.
-3. Pull the new tag, check its version and architecture, and mirror it into Harbor.
-4. Back up the whole `/data` volume while the pod is stopped.
-5. Replace the image tag and digest.
+   If `seccomp.json` changed, update `talos/patches/openbot-seccomp.yaml` and reapply it to every
+   node before the new image starts.
+3. Mirror the new image into Harbor:
 
-## Backups
+   ```sh
+   ~/agents/skills/mirror-image/scripts/mirror-image.sh -p linux/amd64 \
+     ghcr.io/nightly-labs/openbot:vX.Y.Z \
+     harbor.alialjaffer.com/mirror/openbot:vX.Y.Z
+   ```
 
-Longhorn has no backup target and no recurring jobs. Until that is configured, a backup is a
-manual VolumeSnapshot or Longhorn backup taken while the StatefulSet is scaled to zero. Do not run
-a second container against the same volume.
+4. Run the backup runbook and keep the snapshot.
+5. Set the new tag and pushed digest in `statefulset.yaml`, commit, and let Argo sync.
+6. Run `kubectl -n openbot exec openbot-0 -- openbot status` and check the logs.
+
+## Monitoring
+
+Alloy collects pod logs from every namespace except `kube-system`, so `namespace="openbot"` and
+`app="openbot"` appear in Loki. The kube-prometheus stack includes `KubePodCrashLooping` and
+`KubePodNotReady`, which cover this namespace without a new rule.
 
 ## Vaultwarden
 

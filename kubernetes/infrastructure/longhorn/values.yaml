@@ -1,9 +1,13 @@
 ---
 defaultSettings:
-  backupTargetCredentialSecret: longhorn-backup-secret
   defaultReplicaCount: "2"
   defaultDataLocality: best-effort
   storageReservedPercentageForDefaultDisk: "15"
+
+defaultBackupStore:
+  backupTarget: "s3://homelab-longhorn@auto/"
+  backupTargetCredentialSecret: longhorn-backup-secret
+  pollInterval: 300
 
 persistence:
   defaultClass: true

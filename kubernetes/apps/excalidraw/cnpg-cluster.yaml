@@ -11,6 +11,12 @@ spec:
     size: 2Gi
     storageClass: longhorn
   enableSuperuserAccess: false
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: excalidraw-db-archive
+        serverName: excalidraw-db
   backup:
     target: prefer-standby
     volumeSnapshot:
@@ -31,6 +37,10 @@ spec:
   schedule: "0 15 2 * * *"
   cluster:
     name: excalidraw-db
-  method: volumeSnapshot
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+    parameters:
+      barmanObjectName: excalidraw-db-archive
   immediate: true
   target: prefer-standby

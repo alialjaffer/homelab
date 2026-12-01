@@ -90,28 +90,9 @@ kubectl -n hermes exec hermes-0 -- hermes mcp test fai
 
 ## Backups
 
-`backup-cronjob.yaml` runs restic nightly at 03:00 against
-`s3:https://<account>.r2.cloudflarestorage.com/my-hermes`, keeping 7 daily and 4 weekly snapshots.
-Credentials live in the sealed `hermes-backup` Secret (`S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`,
-`RESTIC_PASSWORD`). The restic password is the only thing protecting the repository contents, so it
-also belongs in your password manager; without it the snapshots cannot be read.
-
-The job mounts `hermes-data` read-only at `/opt/data` and uses pod affinity to land on the node that
-already holds that ReadWriteOnce volume.
-
-Restore a file or the whole tree:
-
-```sh
-kubectl -n hermes create job --from=cronjob/hermes-backup hermes-restore-manual   # then override args
-# or interactively:
-kubectl -n hermes run restic --rm -it --image=restic/restic:0.16.4 \
-  --overrides='{"spec":{"containers":[{"name":"restic","image":"restic/restic:0.16.4","command":["/bin/sh"],"stdin":true,"tty":true,"envFrom":[{"secretRef":{"name":"hermes-backup"}}],"env":[{"name":"RESTIC_REPOSITORY","value":"s3:https://<account>.r2.cloudflarestorage.com/my-hermes"},{"name":"AWS_DEFAULT_REGION","value":"auto"}]}]}}' -- /bin/sh
-```
-
-`spec.backup` is disabled on purpose. The 0.2.0 operator renders a restic Job with no `/tmp` mount
-under a read-only rootfs (`mktemp: Read-only file system`) and still points at the pre-`/opt/data`
-Hermes home. The block is kept commented in `hermesinstance.yaml`; switch back once upstream ships
-the fix that is already on their `main`.
+Hermes no longer backs up to R2. The nightly restic CronJob and the `my-hermes`
+bucket were removed once the data moved to OpenBot. `spec.backup` stays
+commented out in `hermesinstance.yaml`, so nothing restarts writing there.
 
 ## Notes
 

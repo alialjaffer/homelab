@@ -4,8 +4,11 @@ const MAX_BYTES = 25 * 1024 * 1024;
 const json = (body, status = 200) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
-function authorized(header, expected) {
-  const token = header?.startsWith("Bearer ") ? header.slice(7) : "";
+function authorized(request, expected) {
+  const header = request.headers.get("authorization");
+  const token = header?.startsWith("Bearer ")
+    ? header.slice(7)
+    : (request.headers.get("x-api-key") ?? "");
   const a = new TextEncoder().encode(token);
   const b = new TextEncoder().encode(expected ?? "");
   if (b.length === 0 || a.length !== b.length) return false;
@@ -23,7 +26,7 @@ export default {
     if (request.method !== "POST") {
       return new Response("method not allowed", { status: 405 });
     }
-    if (!authorized(request.headers.get("authorization"), env.STT_TOKEN)) {
+    if (!authorized(request, env.STT_TOKEN)) {
       return json({ error: "unauthorized" }, 401);
     }
 

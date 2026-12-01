@@ -1,7 +1,7 @@
 ---
 # Recommender only: no updater and no admission controller, so nothing in this
 # chart evicts, patches or restarts a pod. The VPA objects it serves are read as
-# advice (kubernetes/apps/hermes/vpa.yaml pins updateMode Off).
+# advice.
 fullnameOverride: vpa
 
 recommender:

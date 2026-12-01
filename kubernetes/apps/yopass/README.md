@@ -1,6 +1,6 @@
 # yopass
 
-Public zero-knowledge secret delivery at `send.alialjaffer.com`.
+Public zero-knowledge secret delivery at `yopass.alialjaffer.com`.
 
 The browser encrypts the secret before upload. The decryption key lives only in
 the URL fragment, so the server stores ciphertext and never sees the key. Links

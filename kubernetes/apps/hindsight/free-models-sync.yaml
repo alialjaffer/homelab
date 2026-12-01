@@ -65,7 +65,7 @@ metadata:
   name: free-models-sync
   namespace: hindsight
 spec:
-  schedule: "0 6 */2 * *"
+  schedule: "0 6 * * *"
   timeZone: UTC
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 3600

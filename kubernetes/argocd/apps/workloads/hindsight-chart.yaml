@@ -43,6 +43,7 @@ spec:
             # 8-memory consolidation calls time out on the free models; 4 is
             # the size their own split path already finishes successfully.
             HINDSIGHT_API_CONSOLIDATION_LLM_BATCH_SIZE: "4"
+            HINDSIGHT_API_MENTAL_MODEL_MIN_REFRESH_INTERVAL_SECONDS: "86400"
             HINDSIGHT_API_WORKER_ID: hindsight-api
             # Four concurrent calls keeps retain moving without piling up on
             # the shared free-model rate limits.

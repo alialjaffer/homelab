@@ -162,9 +162,10 @@ session-key flow. Both instances share the egress proxy, but each stores its own
 its own `/data`.
 
 The ClusterIP `10.111.255.250` is fixed. If it ever collides with another Service, change it in both
-`vaultwarden-egress.yaml` and the `hostAliases` entry. The supported alternative is a Tailscale
-`DNSConfig` nameserver plus a `.ts.net` stub in CoreDNS. That touches the Talos-managed CoreDNS
-ConfigMap, so this app uses the fixed ClusterIP instead.
+`vaultwarden-egress.yaml` and the `hostAliases` entry. The cluster now runs the `ts-dns` DNSConfig
+and a CoreDNS `.ts.net` stub, so other pods can resolve in-cluster Tailscale names. This app keeps
+the fixed ClusterIP for the connector because the `hostAliases` entry is pinned and the Cilium
+policy allows only the egress Service on 443.
 
 ## Tailnet SSH
 
@@ -172,8 +173,9 @@ The Talos nodes run the Tailscale extension, and the nodes route pod egress to t
 `openbot` Cilium policy allows TCP 22 to `100.64.0.0/10` and keeps the rest of the tailnet denied,
 except the Vaultwarden egress proxy on 443.
 
-The pod DNS does not resolve `.ts.net`. Use the target device's tailnet IP in `ssh`, or add a
-`hostAliases` entry for the name. Tailnet IPs are stable per device.
+The pod DNS resolves in-cluster `.ts.net` proxy names through the `ts-dns` DNSConfig and the
+CoreDNS stub. Tailnet SSH still uses the target's tailnet IP: the DNS records point at in-cluster
+proxies, not at the device, and the `openbot` Cilium policy allows only TCP 22 to `100.64.0.0/10`.
 
 Put the SSH private key in the OpenBot Vault as an API-key item. The agent reads the key path and
 runs:

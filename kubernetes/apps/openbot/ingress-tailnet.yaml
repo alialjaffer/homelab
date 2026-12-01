@@ -6,6 +6,8 @@ kind: Ingress
 metadata:
   name: openbot-tailnet
   namespace: openbot
+  annotations:
+    tailscale.com/experimental-forward-cluster-traffic-via-ingress: "true"
 spec:
   ingressClassName: tailscale
   tls:

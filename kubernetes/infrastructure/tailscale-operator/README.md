@@ -26,6 +26,9 @@ Tailscale Kubernetes operator plus one Connector that advertises the LAN.
 - Chart version equals the operator and proxy image version. Do not set
   `proxyConfig.image.tag`; bumping `targetRevision` moves them together.
 - API server proxy runs in auth mode. It needs HTTPS certificates enabled for
-  the tailnet (admin console, DNS page), which is on. Tailnet DNS settings are
-  otherwise left alone: public Cloudflare records already resolve LAN hostnames
-  to `192.168.8.129`, and the subnet router makes that address reachable.
+  the tailnet (admin console, DNS page), which is on.
+- `dnsconfig.yaml` deploys the in-cluster `ts.net` nameserver. CoreDNS needs a
+  `ts.net:53` stub forwarding to `dnsconfig.status.nameserver.ip`. Talos owns
+  the CoreDNS ConfigMap, so the stub is a manual cluster step. It resolves the
+  in-cluster egress and annotated Ingress proxy names; arbitrary tailnet devices
+  still need an egress Service or a DNS proxy.

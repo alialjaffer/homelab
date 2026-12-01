@@ -22,7 +22,7 @@ CATALOGS = (
     "https://opencode.ai/inference/v1/models",
 )
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
-FALLBACK_MODEL = os.environ.get("FALLBACK_MODEL", "deepseek-v4.1-flash")
+FALLBACK_MODEL = os.environ.get("FALLBACK_MODEL", "")
 
 
 def log(message):

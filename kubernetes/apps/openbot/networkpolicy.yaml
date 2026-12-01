@@ -6,12 +6,8 @@ metadata:
   namespace: openbot
 spec:
   endpointSelector:
-    matchExpressions:
-      - key: app
-        operator: In
-        values:
-          - openbot
-          - openbot-work
+    matchLabels:
+      app.kubernetes.io/name: openbot
   ingress:
     - fromEndpoints:
         - matchLabels:
@@ -49,6 +45,12 @@ spec:
       toPorts:
         - ports:
             - port: "443"
+              protocol: TCP
+    - toCIDR:
+        - 100.64.0.0/10
+      toPorts:
+        - ports:
+            - port: "22"
               protocol: TCP
     - toCIDRSet:
         - cidr: 0.0.0.0/0

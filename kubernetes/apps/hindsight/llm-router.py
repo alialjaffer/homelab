@@ -117,7 +117,6 @@ async def models(client: ClientSession) -> list[dict]:
         log.warning("cannot read ConfigMap %s/%s: %s", NAMESPACE, CONFIGMAP, exc)
         parsed = None
 
-    _models_cache = (now, parsed or [])
     active = parsed or DEFAULT_MODELS
     if CF_ACCOUNT and CF_TOKEN:
         active = [
@@ -128,6 +127,7 @@ async def models(client: ClientSession) -> list[dict]:
                 "token": CF_TOKEN,
             },
         ]
+    _models_cache = (now, active)
     ids = tuple(model["id"] for model in active)
     if ids != _last_ids:
         log.info("free model list: %s", ", ".join(ids))

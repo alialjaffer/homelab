@@ -1,0 +1,21 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: yopass-create-tailnet
+  namespace: yopass
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - yopass
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: yopass-create
+                port:
+                  number: 80

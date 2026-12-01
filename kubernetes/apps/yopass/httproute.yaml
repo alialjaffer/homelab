@@ -12,7 +12,7 @@ spec:
       namespace: cloudflare-tunnel-system
       sectionName: https
   hostnames:
-    - yopass.alialjaffer.com
+    - secrets.alialjaffer.com
   rules:
     - backendRefs:
         - name: yopass

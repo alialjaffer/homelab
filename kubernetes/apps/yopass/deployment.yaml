@@ -24,6 +24,7 @@ spec:
             - "--redis=redis://valkey.redis-operator.svc.cluster.local:6379/1"
             - "--disable-upload"
             - "--max-length=10000"
+            - "--read-only"
           ports:
             - name: http
               containerPort: 1337

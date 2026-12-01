@@ -14,6 +14,8 @@ spec:
     metadata:
       labels:
         app: openbot
+        app.kubernetes.io/name: openbot
+        instance: personal
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
@@ -22,6 +24,15 @@ spec:
         - ip: 10.111.255.250
           hostnames:
             - vaultwarden.tail6c5083.ts.net
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: openbot
+                topologyKey: kubernetes.io/hostname
       securityContext:
         runAsUser: 1000
         runAsGroup: 1000
@@ -37,6 +48,9 @@ spec:
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
+          env:
+            - name: OPENBOT_SETUP_PAGE_PORT
+              value: "3000"
           resources:
             requests:
               cpu: 500m

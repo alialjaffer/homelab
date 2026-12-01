@@ -1,19 +1,42 @@
 # openbot
 
-Self-hosted OpenBot (`ghcr.io/nightly-labs/openbot`) on Kubernetes. One StatefulSet with one
-writer per volume, no Service, and no inbound ports. The container only connects out.
+Self-hosted OpenBot (`ghcr.io/nightly-labs/openbot`) on Kubernetes. Two independent instances,
+`openbot` for personal use and `openbot-work` for work. Each has its own StatefulSet, Longhorn
+volume, account, and provider sign-ins. One writer per volume.
 
 ## Shape
 
-- `statefulset.yaml` runs the pinned `v0.81.3` image as UID/GID 1000 with the custom
-  `openbot.json` seccomp profile, a 1 GiB memory-backed `/dev/shm`, and a 60 second stop grace
-  period.
-- `pvc.yaml` is a 100 GiB Longhorn volume mounted at `/data`. The database, keyring, and keyring
-  password live there and must be backed up as one unit.
-- `networkpolicy.yaml` denies all ingress and all egress except cluster DNS and public IPv4.
-  Private, cluster, link-local, and Tailscale CGNAT ranges are denied.
+- `statefulset.yaml` and `statefulset-work.yaml` run the pinned `v0.81.3` image as UID/GID 1000
+  with the custom `openbot.json` seccomp profile, a 1 GiB memory-backed `/dev/shm`, and a 60 second
+  stop grace period. Preferred anti-affinity keeps the two pods on different nodes.
+- `pvc.yaml` and `pvc-work.yaml` are separate 100 GiB Longhorn volumes mounted at `/data`. The
+  database, keyring, and keyring password live there and must be backed up as one unit per instance.
+- `service.yaml` and `service-work.yaml` expose only the setup page on port 3000.
+  `ingress-tailnet.yaml` and `ingress-work-tailnet.yaml` publish that page on the tailnet.
+- `networkpolicy.yaml` denies all ingress except the tailnet proxy on port 3000. Egress allows
+  cluster DNS, public IPv4, and the shared Vaultwarden egress proxy.
 - The `workloads` ApplicationSet creates the Argo CD Application from this directory. No separate
   Application manifest is needed.
+
+## Two instances
+
+| Instance | StatefulSet | PVC | Tailnet setup page |
+| --- | --- | --- | --- |
+| Personal | `openbot` | `openbot-data` | `https://openbot.tail6c5083.ts.net` |
+| Work | `openbot-work` | `openbot-work-data` | `https://openbot-work.tail6c5083.ts.net` |
+
+Each instance signs in with the account you choose. They do not share a database, keyring, or
+provider sign-in. Configure the Vaultwarden account separately in each instance. Sign in to one
+account for work and another for personal if that is the split you want.
+
+The setup page can only sign a signed-out server in and show its status. It refuses a sign-in when
+the server already has a session. It is tailnet-only, but any device on the tailnet can reach a
+signed-out page, so sign in right after the first start. If the tailnet grows beyond your own
+devices, restrict these names with a Tailscale ACL.
+
+The setup page is not the OpenBot app. After sign-in, use `openbot.run/app`, the desktop app, or
+the phone app with the same account and select the server. The server still connects out to the
+account service and TURN. To sign out or switch accounts, run `openbot logout` in the pod.
 
 ## Node prerequisite
 
@@ -42,21 +65,23 @@ apply them as-is. Reconcile them from the live machine configs in a separate cha
 ## Deploy and verify
 
 ```sh
-kubectl -n openbot get pod,svc,pvc
-kubectl -n openbot logs -f openbot-0
+kubectl -n openbot get pods,pvc,svc,ingress
 kubectl -n openbot exec openbot-0 -- openbot status
+kubectl -n openbot exec openbot-work-0 -- openbot status
 ```
 
-The first start creates the keyring and database. `openbot status` is the upstream check.
+The first start creates each keyring and database. `openbot status` is the upstream check. The
+Ingress `ADDRESS` stays empty until the Tailscale proxy is up and the certificate is issued.
 
-Then sign in interactively. It needs the email code:
+Sign in from a browser on the tailnet:
 
-```sh
-kubectl -n openbot exec -it openbot-0 -- openbot login
+```text
+https://openbot.tail6c5083.ts.net
+https://openbot-work.tail6c5083.ts.net
 ```
 
-After login, name the server and connect providers from the OpenBot app. The container has no
-published port. Clients reach it through the account server and TURN.
+The page asks for the email and the code. If you prefer the terminal, run
+`kubectl -n openbot exec -it <pod> -- openbot login`.
 
 ## Backup runbook
 
@@ -131,8 +156,10 @@ creates a Tailscale egress proxy for that name and a ClusterIP Service in the `t
 The pod's `hostAliases` maps the tailnet name to that ClusterIP, so TLS still validates against the
 tailnet certificate. No cluster DNS change is needed.
 
-In the OpenBot Vaultwarden connector, use `https://vaultwarden.tail6c5083.ts.net` with the API key
-and master password. This is the joined-server flow, not the desktop CLI session-key flow.
+In each instance's OpenBot Vaultwarden connector, use `https://vaultwarden.tail6c5083.ts.net` with
+that instance's API key and master password. This is the joined-server flow, not the desktop CLI
+session-key flow. Both instances share the egress proxy, but each stores its own vault account in
+its own `/data`.
 
 The ClusterIP `10.111.255.250` is fixed. If it ever collides with another Service, change it in both
 `vaultwarden-egress.yaml` and the `hostAliases` entry. The supported alternative is a Tailscale
@@ -147,4 +174,11 @@ ConfigMap, so this app uses the fixed ClusterIP instead.
 - Agents share UID 1000 inside the container and can read each other's files and every
   environment variable.
 - The Longhorn `longhorn` class keeps the PV after the PVC is deleted. Confirm that is wanted
-  before removing the app.
+  before removing an instance.
+- Each instance requests 5 GiB and limits 10 GiB. The cluster request headroom is tight, so the
+  second pod is expected to land on wrk0, wrk1, or wrk2, not wrk3.
+- Both instances share the `openbot` namespace and network policy. Their data is separate, but
+  this is not a namespace boundary. Split them into separate namespaces if you need separate
+  quotas, policies, or RBAC.
+- The setup page can sign in a signed-out server. It is tailnet-only and refuses a sign-in when a
+  session exists, but sign in right after the first start.

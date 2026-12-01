@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openbot-work
+  namespace: openbot
+spec:
+  selector:
+    app: openbot-work
+  ports:
+    - name: setup
+      port: 80
+      targetPort: 3000
+      protocol: TCP

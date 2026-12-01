@@ -1,0 +1,21 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: openbot-work-tailnet
+  namespace: openbot
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - openbot-work
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: openbot-work
+                port:
+                  number: 80

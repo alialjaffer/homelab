@@ -1,6 +1,5 @@
 ---
-# Disabled until the hermes operator is fully set up. Restore by uncommenting.
-# Re-enable together with a falco chart bump: chart 9.1.0 / falco 0.44.1 cannot
+# Disabled. Re-enable together with a falco chart bump: chart 9.1.0 / falco 0.44.1 cannot
 # load its modern_ebpf probe on kernel 6.18 (BPF prog load errno 13), even privileged.
 # apiVersion: argoproj.io/v1alpha1
 # kind: Application

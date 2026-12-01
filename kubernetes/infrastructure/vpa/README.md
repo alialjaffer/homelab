@@ -7,8 +7,8 @@ workload. `fullnameOverride: vpa` names the deployment `vpa-recommender`.
 
 VPA objects are read as advice:
 
-    kubectl -n hermes describe vpa hermes
-    kubectl -n hermes get vpa hermes -o jsonpath={.status.recommendation}
+    kubectl -n NAMESPACE describe vpa NAME
+    kubectl -n NAMESPACE get vpa NAME -o jsonpath={.status.recommendation}
 
 The recommender wants a few days of samples before the numbers mean anything.
 
@@ -16,7 +16,7 @@ Raising `updatePolicy.updateMode` would change that: `Auto` evicts and recreates
 pods, `InPlaceOrRecreate` resizes them where the kubelet allows it. The cluster
 runs Kubernetes 1.36, where in-place resize is GA and containers default to
 `resizePolicy: NotRequired` for CPU and memory, so `InPlaceOrRecreate` would not
-restart `hermes-0` containers.
+restart the workload's containers.
 
 The upstream in-tree chart (`kubernetes/autoscaler`, path
 `vertical-pod-autoscaler/charts/vertical-pod-autoscaler`) was the first choice,

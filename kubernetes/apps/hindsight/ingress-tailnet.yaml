@@ -1,5 +1,5 @@
 ---
-# Classic per-ingress proxy mode for the same reason as hermes-tailnet (see apps/hermes).
+# Classic per-ingress proxy mode for the same reason as openbot-tailnet (see apps/openbot).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

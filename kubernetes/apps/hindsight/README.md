@@ -1,8 +1,7 @@
 # hindsight
 
 [Hindsight](https://github.com/vectorize-io/hindsight) (Vectorize, MIT) is the shared long-term
-memory store for every Hermes instance: the `hermes` pod, Desktop through `hermes-1`, and each
-workstation CLI. All of them write to one memory bank.
+memory store for the agent workstations and their CLIs. They all write to one memory bank.
 
 ## Shape
 
@@ -55,8 +54,8 @@ workstation CLI. All of them write to one memory bank.
 ## Auth
 
 The API requires `Authorization: Bearer <HINDSIGHT_API_TENANT_API_KEY>`. The built-in
-`ApiKeyTenantExtension` enforces it. The API accepts traffic only from the `hermes` and `tailscale`
-namespaces and from the control plane. The tailnet name is `hindsight`.
+`ApiKeyTenantExtension` enforces it. The API accepts traffic only from the `tailscale` namespace,
+the control plane and the `memory-store-sync` CronJob. The tailnet name is `hindsight`.
 
 The UI is on the tailnet as `hindsight-ui`. Log in with `HINDSIGHT_CP_ACCESS_KEY`. The UI calls the
 API with `HINDSIGHT_CP_DATAPLANE_API_KEY`, which has the same value as the tenant key.
@@ -111,7 +110,7 @@ kubectl create secret generic hindsight-postgres \
 The chart injects every key in this secret as an environment variable. It also reads
 `postgres-password` to build the database URL.
 
-Mint a dedicated OpenCode Console API key for Hindsight. Do not reuse the `hermes` token. The API
+Mint a dedicated OpenCode Console API key for Hindsight. Do not reuse another application's token. The API
 container, the router sidecar and the `free-models-sync` CronJob all read it from this secret.
 
 ```

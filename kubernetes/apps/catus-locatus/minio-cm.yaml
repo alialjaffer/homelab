@@ -1,9 +1,9 @@
 apiVersion: v1
 data:
-  MINIO_BUCKET_NAME: "images"
-  MINIO_ENDPOINT: "minio-svc.catus-locatus.svc.cluster.local"
-  MINIO_PORT: "9000"
-  MINIO_USE_SSL: "false"
+  MINIO_BUCKET_NAME: "catus-locatus-images"
+  MINIO_ENDPOINT: "881a1bbc837d9267838abe31ea386ef7.r2.cloudflarestorage.com"
+  MINIO_PORT: "443"
+  MINIO_USE_SSL: "true"
 kind: ConfigMap
 metadata:
   name: minio-cm

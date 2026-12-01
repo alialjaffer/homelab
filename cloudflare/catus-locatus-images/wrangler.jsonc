@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "catus-locatus-images",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-15",
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "catus-locatus-images"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "minio.tuwaiqtracker.com/*",
+      "zone_name": "tuwaiqtracker.com"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

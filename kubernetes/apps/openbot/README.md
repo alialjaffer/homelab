@@ -166,6 +166,30 @@ The ClusterIP `10.111.255.250` is fixed. If it ever collides with another Servic
 `DNSConfig` nameserver plus a `.ts.net` stub in CoreDNS. That touches the Talos-managed CoreDNS
 ConfigMap, so this app uses the fixed ClusterIP instead.
 
+## Tailnet SSH
+
+The Talos nodes run the Tailscale extension, and the nodes route pod egress to the tailnet. The
+`openbot` Cilium policy allows TCP 22 to `100.64.0.0/10` and keeps the rest of the tailnet denied,
+except the Vaultwarden egress proxy on 443.
+
+The pod DNS does not resolve `.ts.net`. Use the target device's tailnet IP in `ssh`, or add a
+`hostAliases` entry for the name. Tailnet IPs are stable per device.
+
+Put the SSH private key in the OpenBot Vault as an API-key item. The agent reads the key path and
+runs:
+
+```sh
+ssh -i <vault-key-path> -o IdentitiesOnly=yes user@<tailnet-ip>
+```
+
+The image has OpenSSH 9.6. The Vault is not a hard boundary: all agents in one instance run as
+UID 1000 and can read each other's key files. Use a dedicated key per instance and Tailscale ACLs
+to limit which machines that key can reach.
+
+The policy selects both instances with `app.kubernetes.io/name: openbot`. The `app` label differs
+between `openbot` and `openbot-work`, and Cilium did not enforce the earlier `matchExpressions`
+selector.
+
 ## Open risks
 
 - Kubernetes is untested upstream. Only the Docker path is documented.

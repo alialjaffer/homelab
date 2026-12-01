@@ -72,15 +72,38 @@ That's it!
 
 ### Application data (Longhorn)
 
-The `daily-backup` RecurringJob backs up every PV to GCS at 02:00 (14 retained). Run a manual one before upgrading any stateful app.
+The `offsite-backup` RecurringJob runs at 04:00 UTC and keeps 14 backups per
+volume. Only volumes labelled into the `offsite` group are backed up:
+vaultwarden, couchdb, ntfy, pihole, grafana, stremio and nexotv. The target is
+the `homelab-longhorn` R2 bucket, set in `kubernetes/infrastructure/longhorn/values.yaml`.
 
-1. Open the Longhorn UI at `https://lh.alialjaffer.com`.
+```bash
+export KUBECONFIG=~/.kube/homelab-talos
+kubectl -n longhorn-system get backuptarget default   # AVAILABLE must be true
+kubectl -n longhorn-system get backups -o custom-columns=NAME:.metadata.name,VOLUME:.status.volumeName,SIZE:.status.size,STATE:.status.state
+```
 
-2. Go to **Backup**, confirm today's backup exists for each volume you care about.
+For an on-demand backup, create a backup from the volume in the Longhorn UI at
+`https://lh.alialjaffer.com`, or label the PVC into the group and let the job
+run.
 
-3. For an on-demand backup, go to **Volume**, click **Create Backup** on the volume, wait for it to show as completed under **Backup**.
+Backups land in `s3://homelab-longhorn@auto/`.
 
-Backups land in `s3://alialjaffer-homelab@europe-west4/longhorn/`.
+---
+
+### Application data (Postgres)
+
+Every CNPG cluster streams WAL to the `homelab-cnpg` R2 bucket through the
+`barman-cloud` plugin, and each one runs a nightly base backup:
+
+```bash
+kubectl -n umami get cluster umami-db \
+  -o jsonpath='{.status.conditions[?(@.type=="ContinuousArchiving")].message}'
+kubectl -n umami get backups.postgresql.cnpg.io
+```
+
+The ObjectStore and the plugin entry live next to each cluster
+(`objectstore.yaml`, `cnpg-cluster.yaml`). Retention is 7 days.
 
 ---
 
@@ -92,9 +115,95 @@ Do this before Longhorn or node upgrades. It takes 2 minutes.
 2. Go to **Volume**.
 3. For each volume, click **Create Snapshot**.
 
+Snapshots live on the same disks as the data. They are not backups.
+
 ---
 
 ## Restore
+
+### A CNPG database from R2
+
+Point a scratch cluster at the same ObjectStore. The plugin reads it in the
+target namespace, so copy the credentials Secret and the ObjectStore first.
+
+```bash
+kubectl create namespace umami-restore
+kubectl -n umami get secret umami-db-archive -o json \
+  | jq '.metadata.namespace="umami-restore" | del(.metadata.resourceVersion,.metadata.uid,.metadata.creationTimestamp,.metadata.ownerReferences)' \
+  | kubectl apply -f -
+kubectl -n umami get objectstore umami-db-archive -o json \
+  | jq '.metadata.namespace="umami-restore" | del(.metadata.resourceVersion,.metadata.uid,.metadata.creationTimestamp,.metadata.generation,.status)' \
+  | kubectl apply -f -
+```
+
+Then create the recovery cluster. The `serverName` is the source cluster name.
+
+```yaml
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: umami-restore-db
+  namespace: umami-restore
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.5@sha256:e6dd48683234f2b957ca2a18da4fd99e2a39a0534ac33fd2ee77e1ff7732270b
+  storage:
+    size: 5Gi
+    storageClass: longhorn
+  bootstrap:
+    recovery:
+      source: origin
+      database: umami
+      owner: umami
+  externalClusters:
+    - name: origin
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: umami-db-archive
+          serverName: umami-db
+```
+
+Recovery replays the base backup and every archived WAL segment, so it lands on
+the latest committed transaction. Verify, then delete the namespace.
+
+```bash
+kubectl -n umami-restore get cluster umami-restore-db
+kubectl -n umami-restore exec umami-restore-db-1 -c postgres -- \
+  psql -U postgres -d umami -c "select count(*) from website_event"
+kubectl delete namespace umami-restore
+```
+
+---
+
+### A Longhorn volume from R2
+
+Create a volume from the backup, bind a static PV to it, and mount it in a pod
+with the fenced frontend off. Take the backup name and volume name from the
+backup list above; the values below are from the last vaultwarden run.
+
+```yaml
+apiVersion: longhorn.io/v1beta2
+kind: Volume
+metadata:
+  name: vaultwarden-restore
+  namespace: longhorn-system
+spec:
+  size: "2147483648"
+  numberOfReplicas: 2
+  fromBackup: "s3://homelab-longhorn@auto/?backup=backup-5932281a0abf40af&volume=pvc-364a5693-5c64-4196-b85c-789cad01db46"
+  accessMode: rwo
+  disableFrontend: true
+```
+
+Wait for `restoreRequired: false` and `robustness: healthy`, then create a PV
+with `csi.volumeHandle: vaultwarden-restore`, a PVC bound to it, and a pod that
+mounts the PVC. Check the data, then delete the pod, PVC, PV and volume.
+
+For vaultwarden specifically, copy `db.sqlite3` and `db.sqlite3-wal` out and run
+`sqlite3 db.sqlite3 "PRAGMA integrity_check;"`. It must print `ok`.
+
+---
 
 ### Sealed Secrets key on a new cluster
 

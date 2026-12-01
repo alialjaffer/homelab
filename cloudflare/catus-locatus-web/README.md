@@ -1,8 +1,9 @@
 # catus-locatus-web
 
 Static build of the catus-locatus frontend on Workers Static Assets, served on
-`team4.tuwaiqtracker.com`. The build is not in Git; it comes from the pinned
-image that the in-cluster `cl-fe` deployment still runs during the soak.
+`team4.tuwaiqtracker.com`. The build is not in Git; it is extracted from the
+pinned image that the old in-cluster `cl-fe` deployment used to run (that
+deployment is gone, the image is the only copy).
 
 ```bash
 docker create --platform linux/amd64 \

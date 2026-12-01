@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "r2-assets",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-13",
+  "r2_buckets": [
+    {
+      "binding": "BUCKET",
+      "bucket_name": "portfolio-assets"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "assets.alialjaffer.com/*",
+      "zone_name": "alialjaffer.com"
+    }
+  ]
+}

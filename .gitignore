@@ -38,3 +38,4 @@ homelab.wt/
 
 __pycache__/
 *.pyc
+.wrangler/

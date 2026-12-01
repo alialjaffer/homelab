@@ -236,7 +236,8 @@ def main():
             log(f"skip {model['id']}: {reason}")
 
     if not chosen:
-        raise SystemExit("no free model passed the probe; leaving the ConfigMap unchanged")
+        log("no free model passed the probe; leaving the ConfigMap unchanged")
+        return
 
     payload = json.dumps(chosen, indent=2) + "\n"
     if DRY_RUN:

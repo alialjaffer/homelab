@@ -39,10 +39,15 @@ export default {
       return json({ error: "file too large" }, 413);
     }
 
-    const result = await env.AI.run(MODEL, {
-      audio: { body: file.stream(), contentType: file.type || "audio/ogg" },
-      task: "transcribe",
-    });
+    let result;
+    try {
+      result = await env.AI.run(MODEL, {
+        audio: { body: file.stream(), contentType: file.type || "audio/ogg" },
+        task: "transcribe",
+      });
+    } catch (error) {
+      return json({ error: `transcription failed: ${error.message}` }, 502);
+    }
     return json({ text: result.text ?? "" });
   },
 };

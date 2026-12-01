@@ -34,6 +34,14 @@ RETRY_SECONDS = 30
 GO_BASE = "https://opencode.ai/inference/go/openai/v1"
 SA_DIR = "/var/run/secrets/kubernetes.io/serviceaccount"
 
+# Last-resort fallback. Free plan returns 429 once the daily Neuron cap is hit,
+# which fails the request rather than billing.
+CF_ACCOUNT = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")
+CF_TOKEN = os.environ.get("CLOUDFLARE_AI_TOKEN", "")
+CF_MODEL = os.environ.get(
+    "CLOUDFLARE_AI_MODEL", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+)
+
 # Used until the CronJob writes the ConfigMap. Keep this to models that are
 # free on OpenCode Go; the paid Go models draw down the monthly allowance.
 DEFAULT_MODELS = [
@@ -111,6 +119,15 @@ async def models(client: ClientSession) -> list[dict]:
 
     _models_cache = (now, parsed or [])
     active = parsed or DEFAULT_MODELS
+    if CF_ACCOUNT and CF_TOKEN:
+        active = [
+            *active,
+            {
+                "id": CF_MODEL,
+                "base_url": f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT}/ai/v1",
+                "token": CF_TOKEN,
+            },
+        ]
     ids = tuple(model["id"] for model in active)
     if ids != _last_ids:
         log.info("free model list: %s", ", ".join(ids))
@@ -154,7 +171,7 @@ async def chat(request: web.Request) -> web.StreamResponse:
         payload = dict(body)
         payload["model"] = model["id"]
         headers = {
-            "Authorization": f"Bearer {TOKEN}",
+            "Authorization": f"Bearer {model.get('token') or TOKEN}",
             "Content-Type": "application/json",
             "x-opencode-session": sid,
             "User-Agent": "hindsight-free-model-router/1.0",

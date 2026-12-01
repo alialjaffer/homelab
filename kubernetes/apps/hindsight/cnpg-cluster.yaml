@@ -19,8 +19,6 @@ spec:
         serverName: hindsight-db
   backup:
     target: prefer-standby
-    volumeSnapshot:
-      online: true
   bootstrap:
     initdb:
       database: hindsight

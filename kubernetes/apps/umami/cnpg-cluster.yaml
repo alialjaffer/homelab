@@ -26,8 +26,6 @@ spec:
         serverName: umami-db
   backup:
     target: prefer-standby
-    volumeSnapshot:
-      online: true
   bootstrap:
     initdb:
       database: umami

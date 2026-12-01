@@ -19,8 +19,6 @@ spec:
         serverName: excalidraw-db
   backup:
     target: prefer-standby
-    volumeSnapshot:
-      online: true
   bootstrap:
     initdb:
       database: excalidraw

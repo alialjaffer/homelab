@@ -19,8 +19,6 @@ spec:
         serverName: grooszy-db
   backup:
     target: prefer-standby
-    volumeSnapshot:
-      online: true
   bootstrap:
     initdb:
       database: grooszy

@@ -4,6 +4,12 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - pvc.yaml
+  - pvc-work.yaml
   - statefulset.yaml
+  - statefulset-work.yaml
+  - service.yaml
+  - service-work.yaml
+  - ingress-tailnet.yaml
+  - ingress-work-tailnet.yaml
   - networkpolicy.yaml
   - vaultwarden-egress.yaml

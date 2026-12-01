@@ -1,0 +1,73 @@
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: openbot-work
+  namespace: openbot
+spec:
+  serviceName: openbot-work
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openbot-work
+  template:
+    metadata:
+      labels:
+        app: openbot-work
+        app.kubernetes.io/name: openbot
+        instance: work
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      hostAliases:
+        - ip: 10.111.255.250
+          hostnames:
+            - vaultwarden.tail6c5083.ts.net
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: openbot
+                topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
+        seccompProfile:
+          type: Localhost
+          localhostProfile: profiles/openbot.json
+      containers:
+        - name: openbot
+          image: harbor.alialjaffer.com/mirror/openbot:v0.81.3@sha256:2acb000972a42a61454ef8eefd23fd36b03ca5af1645e9dc890b16bf21ea6f46
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+          env:
+            - name: OPENBOT_SETUP_PAGE_PORT
+              value: "3000"
+          resources:
+            requests:
+              cpu: 500m
+              memory: 5Gi
+            limits:
+              cpu: "2"
+              memory: 10Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: openbot-work-data
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi

@@ -1,0 +1,23 @@
+---
+# Classic per-ingress proxy mode. The shared tailnet-ingress ProxyGroup needs a
+# tailnet Service grant per name and had stale-IP issues on operator v1.104.7.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: openbot-tailnet
+  namespace: openbot
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - openbot
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: openbot
+                port:
+                  number: 80

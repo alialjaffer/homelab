@@ -6,9 +6,20 @@ metadata:
   namespace: openbot
 spec:
   endpointSelector:
-    matchLabels:
-      app: openbot
-  ingress: []
+    matchExpressions:
+      - key: app
+        operator: In
+        values:
+          - openbot
+          - openbot-work
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": tailscale
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
   egress:
     - toEndpoints:
         - matchLabels:

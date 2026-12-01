@@ -86,6 +86,7 @@ talosctl --talosconfig ~/talosconfig apply-config -n 192.168.8.103 -f /tmp/wrk2.
 
 ## Notes
 
+- Garbage collection runs daily at 02:00 and deletes untagged artifacts. The schedule is in `setup-job.yaml`.
 - Registry storage is a 20Gi Longhorn PVC (`persistence` in `values.yaml`).
   Losing it only means re-pulling; the database is PVC-backed too.
 - Redis is the `valkey` instance in `redis-operator` (databases 0/1/2 for

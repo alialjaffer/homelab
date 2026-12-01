@@ -1,3 +1,4 @@
+---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -44,93 +45,11 @@ spec:
               - matchPattern: "*"
     - toEndpoints:
         - matchLabels:
-            app: minio-svc
-      toPorts:
-        - ports:
-            - port: "9000"
-              protocol: TCP
-    - toEndpoints:
-        - matchLabels:
             cnpg.io/cluster: catus-locatus-db
       toPorts:
         - ports:
             - port: "5432"
               protocol: TCP
----
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: cl-fe-default
-  namespace: catus-locatus
-spec:
-  endpointSelector:
-    matchLabels:
-      app: cl-fe
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            "k8s:io.kubernetes.pod.namespace": cloudflared
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
----
-apiVersion: cilium.io/v2
-kind: CiliumNetworkPolicy
-metadata:
-  name: minio-default
-  namespace: catus-locatus
-spec:
-  endpointSelector:
-    matchLabels:
-      app: minio
-  ingress:
-    - fromEndpoints:
-        - matchLabels:
-            "k8s:io.kubernetes.pod.namespace": cloudflared
-      toPorts:
-        - ports:
-            - port: "9000"
-              protocol: TCP
-    - fromEndpoints:
-        - matchLabels:
-            app: cl-be
-      toPorts:
-        - ports:
-            - port: "9000"
-              protocol: TCP
-    - fromEntities:
-        - ingress
-      toPorts:
-        - ports:
-            - port: "9001"
-              protocol: TCP
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "9000"
-              protocol: TCP
-  egress:
-    - toEndpoints:
-        - matchLabels:
-            "k8s:io.kubernetes.pod.namespace": kube-system
-            k8s-app: kube-dns
-      toPorts:
-        - ports:
-            - port: "53"
-              protocol: UDP
-            - port: "53"
-              protocol: TCP
-          rules:
-            dns:
-              - matchPattern: "*"
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy

@@ -29,10 +29,4 @@ data:
         path: ^/api(/.*)?$
         service: http://catus-locatus-svc.catus-locatus.svc.cluster.local:4001
 
-      - hostname: minio.tuwaiqtracker.com
-        service: http://minio-svc.catus-locatus.svc.cluster.local:9000
-
-      - hostname: team4.tuwaiqtracker.com
-        service: http://cl-fe-svc.catus-locatus.svc.cluster.local:80
-
       - service: http_status:404

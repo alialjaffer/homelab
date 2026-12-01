@@ -7,4 +7,3 @@ resources:
   - ingress-pihole.yaml
   - ingress-stremio.yaml
   - ingress-nexotv.yaml
-  - ingress-minio.yaml

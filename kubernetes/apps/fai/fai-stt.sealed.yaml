@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: fai-stt
+  namespace: fai
+spec:
+  encryptedData:
+    STT_API_KEY: AgDKah73xzioD0YeLvQijcqMb0Wsl7MI0yecempryZy5NLWo4PiZpjU6wMLV85BOmNxSmSf0sgX3j3ugcmLGUO1EHWlJDsu5jTo7cB1zi8lJRfc9srEfrqvg1sglWFxXkSjkA5Yzx+6dD1vq9ltJLkBCD1XNGSbMhgnGbkOhKp7+QasUdfW1yH1FEbVyM4iwF5/X5nQ4o8sWTEgI4x3+jk+kKykIjJ/6Q0o55EAAIBv8F4WsG3q2wcElB4GPqKvp87Z0WLnQjJ7aqlJa5nSL/ITHne33JwRyG+by8Feyrj/ffPEAJkgy6XIdkqWrx2WdKoUY3sj/mPg9cNuN3+KyVvkMfGKAqYU3X/Bs+Rk1A0YKIVzGyTcl1Whrrv8a1dDGD2dnPLdEKrLyFInS2iZt5m1M23Mk5jk6jY3bgF7u4h9b1i6MGgQBK9mgY1W0LHOf/7ijVNj8nIJBwpomTeqyzpon5vS3cyaV/uI25UCrK5Ketqd+GsBX7WdRPTasIOl3LBJuqJ6NkTq5ZBk/F12I5UzC02Xizue1TapieOtA4xLMuD96McIEBZLiaGo0GRmIZcyJ9EcT/KanHBWMpZ1Zuh1OqEmGCYpHyEi+cw+4l58ht9IeVaXb6UjVWyo3Tlifc3ASNozFAn+vLsvxV4EbLOuXF4IPvQ3i5WBa/qowjPqnKUmO3ntgMrFuI8HIuONOdRpVpYdEnVMLw2s7/yPKd1bGRKouULnmTJUswaKbQuqCiBwVit1HYrIB4hbU1+NjfKw=
+  template:
+    metadata:
+      name: fai-stt
+      namespace: fai

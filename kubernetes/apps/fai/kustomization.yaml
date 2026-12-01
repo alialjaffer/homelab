@@ -15,4 +15,5 @@ resources:
   - frontend-service.yaml
   - httproute-fai.yaml
   - fai-secret.sealed.yaml
+  - fai-stt.sealed.yaml
   - networkpolicy.yaml

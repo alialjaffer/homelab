@@ -1,15 +1,13 @@
 # tailscale-operator
 
-Tailscale Kubernetes operator plus one Connector that advertises the LAN.
+Tailscale Kubernetes operator. No subnet router: the LAN is not advertised, so
+tailnet devices reach the cluster through the operator proxies and Ingresses
+only.
 
 - `operator-oauth.sealed.yaml`: precreated OAuth credentials Secret. The chart
   mounts a fixed-name Secret `operator-oauth` with keys `client_id` and
   `client_secret` whenever the `oauth` value block is empty, so the credentials
   never enter `values.yaml`. The client is scoped to `tag:k8s-operator`.
-- `connector-lan.yaml`: subnet router for `192.168.8.0/24`. Cluster-scoped CRD.
-  The `SkipDryRunOnMissingResource` annotation is required because the Connector
-  CRD ships in the same ArgoCD sync. The route is auto-approved through
-  `autoApprovers` in `policy.hujson` for `tag:k8s`.
 - `policy.hujson`: tailnet policy, applied through the API and not by ArgoCD.
   Validate before posting:
 

@@ -4,5 +4,4 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - operator-oauth.sealed.yaml
-  - connector-lan.yaml
   - dnsconfig.yaml

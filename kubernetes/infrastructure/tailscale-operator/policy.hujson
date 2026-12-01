@@ -2,7 +2,7 @@
 //   curl -fsS -X POST -H "Authorization: Bearer $KEY" --data-binary @policy.hujson \
 //     "https://api.tailscale.com/api/v2/tailnet/$TAILNET/acl"
 // Validate first against .../acl/validate.
-// Tagged devices (operator, proxies, connector) deliberately cannot initiate to
+// Tagged devices (operator, proxies) deliberately cannot initiate to
 // user devices. Widen src before adding users: every member currently maps to
 // system:masters on the API server proxy.
 {
@@ -11,9 +11,6 @@
     "tag:k8s": ["tag:k8s-operator"]
   },
   "autoApprovers": {
-    "routes": {
-      "192.168.8.0/24": ["tag:k8s-operator", "tag:k8s"]
-    },
     "services": {
       "svc:argocd": ["tag:k8s"],
       "svc:minio": ["tag:k8s"],

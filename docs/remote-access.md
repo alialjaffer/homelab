@@ -7,88 +7,38 @@ fallback that does not depend on the Tailscale operator or tailnet policy.
 
 # Tailscale (primary)
 
-The operator runs in the `tailscale` namespace. Two things make the cluster and
-the LAN reachable:
+The operator runs in the `tailscale` namespace. It publishes the cluster to the
+tailnet in two ways:
 
-- `Connector lan` advertises `192.168.8.0/24`, so any tailnet device can reach
-  every LAN address, including the cluster's MetalLB VIPs.
+- A Tailscale `Ingress` per app, proxied by the `tailnet-ingress` `ProxyGroup`
+  (or a per-app Ingress). Each app gets its own `*.ts.net` name.
 - The API server proxy (auth mode) impersonates your Tailscale identity and maps
   it to Kubernetes RBAC.
 
-## Reach services by their normal names
+There is no subnet router. `192.168.8.0/24` is not advertised, so off-LAN
+devices cannot reach LAN IPs such as the MetalLB VIPs. Reach services by their
+tailnet name instead. This is deliberate: advertising the LAN put a duplicate
+route for the home network on every client, and macOS then sent LAN traffic
+into the tunnel.
 
-DNS needs no tailnet configuration. Public Cloudflare DNS already returns
-`192.168.8.129` for LAN-only hostnames (ExternalDNS), and those hostnames carry
-the wildcard `*.alialjaffer.com` certificate. Over the tailnet, the subnet route
-makes that address work. Public hostnames keep going through Cloudflare.
+## Reach services by their tailnet names
 
-```bash
-tailscale status | grep homelab-lan-0
-tailscale status --json | jq -r '.Peer[] | select(.HostName=="homelab-lan-0") | .PrimaryRoutes'
-curl -sI https://argocd.alialjaffer.com | head -1
-```
-
-The connector device is `homelab-lan-0`. The CR sets `hostnamePrefix: homelab-lan`
-and the operator appends the replica index. The plain `tailscale status` output
-does not list routes, so read `PrimaryRoutes` from the JSON.
-
-## Accept the subnet route on each client
-
-`192.168.8.0/24` is an advertised route, so each device must accept it:
+Use the `*.ts.net` name the Ingress creates. Public hostnames keep going through
+Cloudflare and work from anywhere.
 
 ```bash
-tailscale set --accept-routes
+tailscale status | grep tailnet-ingress
+curl -sI https://argocd.<tailnet>.ts.net | head -1
 ```
 
-On the macOS and Windows apps, the equivalent setting is **Use Tailscale
-subnets**. Without it, only `100.x` addresses work off-LAN.
+LAN-only hostnames that resolve to `192.168.8.129` work only on the home
+network.
 
-## Overlapping local subnet
+## Clients need no route settings
 
-Accepting the route is not enough when the client sits on a network that also
-uses `192.168.8.0/24`. The local link wins and the tailnet route is never used.
-The symptom is a hostname that resolves to `192.168.8.129` and then refuses
-connections:
-
-```bash
-route -n get 192.168.8.129
-# interface: en0   <- local link, the tailnet route is bypassed
-```
-
-Check the client address too. A DHCP lease in that range is the cause, and a
-lease on `192.168.8.99` also collides with cp0.
-
-The API server proxy needs no LAN routing, so `kubectl` keeps working:
-
-```bash
-tailscale configure kubeconfig tailscale-operator
-kubectl get nodes
-```
-
-`talosctl` and the VIPs do need it, so they stay unreachable until the client
-leaves the overlapping network or the two subnets differ.
-
-## Web UIs without the subnet route
-
-LAN-only UIs are reachable off-LAN by name over the tailnet, so an overlapping
-subnet no longer blocks the browser. A Tailscale `Ingress` publishes each app
-by name, proxying to the same ClusterIP the LAN route uses. Most use the
-`tailnet-ingress` `ProxyGroup` in `kubernetes/infrastructure/tailnet-access/`;
-vaultwarden keeps its own per-Ingress proxy in `kubernetes/apps/vaultwarden/`:
-
-```bash
-for h in argocd pihole stremio minio nexotv vaultwarden; do
-  curl -s -o /dev/null -w "$h %{http_code}\n" "https://$h.<tailnet>.ts.net"
-done
-```
-
-TLS terminates at the Tailscale proxy with a Let's Encrypt certificate, then
-plain HTTP reaches the Service. Only URL-agnostic apps belong here. An app that
-pins its own origin in an env var (`oauth2-proxy`, `excalidraw`, `grooszy`,
-`chat`, `catus-locatus` backend) breaks under the new hostname.
-
-See the README in that directory for the two policy entries the Service mode
-needs.
+Nothing to accept. `tailscale set --accept-routes` is unnecessary and, when a
+tailnet advertises a subnet, turning it on is what creates the overlapping-route
+problem. Leave it off on clients that sit on `192.168.8.0/24`.
 
 ## kubectl
 
@@ -108,8 +58,9 @@ tailnet; narrow it before adding users.
 
 ## talosctl
 
-Plain subnet routing, no proxy involved. It needs the accepted route and a
-talosconfig context that holds the client certificate:
+`talosctl` talks to the node API on the LAN address, so it needs the home
+network. Off-LAN, use the Cloudflare tunnel hostname `t.alialjaffer.com`
+(section below). There is no tailnet path to the node API any more.
 
 ```bash
 talosctl config info
@@ -124,11 +75,11 @@ talosctl --talosconfig ~/.talos/config --endpoints 192.168.8.99 --nodes 192.168.
 
 ```bash
 tailscale status
-tailscale ping homelab-lan-0
+tailscale status --json | jq -r '.Peer[] | select((.PrimaryRoutes // []) | length > 0) | "\(.HostName) \(.PrimaryRoutes|join(","))"'
 ```
 
-`tailscale status` lists every device in the tailnet, not only the cluster ones.
-A pong `via DERP(...)` means the route works but the path is relayed, not direct.
+The second command must not list `192.168.8.0/24`. Seeing it means a connector
+is advertising the LAN again.
 
 ---
 

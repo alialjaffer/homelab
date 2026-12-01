@@ -1,0 +1,13 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: yopass
+  namespace: yopass
+spec:
+  selector:
+    app: yopass
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

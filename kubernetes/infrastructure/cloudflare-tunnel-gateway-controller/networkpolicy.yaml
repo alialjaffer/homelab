@@ -61,6 +61,13 @@ spec:
         protocol: TCP
   - toEndpoints:
     - matchLabels:
+        "k8s:io.kubernetes.pod.namespace": yopass
+    toPorts:
+    - ports:
+      - port: "1337"
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
         "k8s:io.kubernetes.pod.namespace": umami
     toPorts:
     - ports:

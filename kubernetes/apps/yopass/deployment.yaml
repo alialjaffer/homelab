@@ -1,0 +1,52 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: yopass
+  namespace: yopass
+  labels:
+    app: yopass
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: yopass
+  template:
+    metadata:
+      labels:
+        app: yopass
+    spec:
+      containers:
+        - name: yopass
+          image: jhaals/yopass:latest@sha256:db5afe54293211cbfb82f36a984baefe805965e1c6b1a6322f5f651806c7fd7a
+          args:
+            - "--database=redis"
+            - "--redis=redis://valkey.redis-operator.svc.cluster.local:6379/1"
+            - "--disable-upload"
+            - "--max-length=10000"
+          ports:
+            - name: http
+              containerPort: 1337
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]

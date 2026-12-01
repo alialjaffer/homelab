@@ -10,7 +10,6 @@ resources:
   - minio-cm.yaml
   - backend-deployment.yaml
   - cip-backend.yaml
-  - httproutes.yaml
   - secrets.sealed.yaml
   - minio-secret.sealed.yaml
   - cloudflared/tunnel-credentials.sealed.yaml

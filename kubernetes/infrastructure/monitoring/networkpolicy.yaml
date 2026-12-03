@@ -521,6 +521,15 @@ spec:
     - ports:
       - port: "9090"
         protocol: TCP
+  # The Grafana "thanos" datasource actually points at the in-cluster
+  # Prometheus (kube-prometheus-prometheus:9090); permit that egress.
+  - toEndpoints:
+    - matchLabels:
+        operator.prometheus.io/name: kube-prometheus-prometheus
+    toPorts:
+    - ports:
+      - port: "9090"
+        protocol: TCP
   - toEndpoints:
     - matchLabels:
         app.kubernetes.io/name: loki

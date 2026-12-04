@@ -1,0 +1,15 @@
+---
+# Stable in-cluster address for the local GPU inference box (Ollama in WSL on
+# the desktop). WSL is NAT'd behind Windows, so it joins the tailnet itself and
+# the cluster reaches it by that tailnet address. Keeping the address in a
+# Service means OmniRoute holds a name, not a raw IP, when the host re-joins.
+apiVersion: v1
+kind: Service
+metadata:
+  name: wsl-gpu-ollama
+  labels:
+    app.kubernetes.io/name: wsl-gpu-ollama
+    app.kubernetes.io/part-of: local-inference
+spec:
+  type: ExternalName
+  externalName: wsl-gpu.tail6c5083.ts.net

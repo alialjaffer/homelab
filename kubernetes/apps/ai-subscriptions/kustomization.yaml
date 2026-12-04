@@ -1,0 +1,28 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-subscriptions
+resources:
+  - namespace.yaml
+  - exporter-deployment.yaml
+  - exporter-service.yaml
+  - grafana-dashboard.yaml
+  - ai-subscriptions-exporter.sealed.yaml
+
+# The exporter is a single stdlib-only script; generating the ConfigMap from the
+# file keeps the Python and the manifest in step without duplicating the source.
+configMapGenerator:
+  - name: ai-subscriptions-exporter
+    files:
+      - exporter/exporter.py
+    options:
+      labels:
+        app.kubernetes.io/name: ai-subscriptions-exporter
+        app.kubernetes.io/part-of: ai-subscriptions
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: ai-subscriptions

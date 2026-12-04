@@ -1,0 +1,14 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: ai-subscriptions-exporter
+  namespace: ai-subscriptions
+spec:
+  encryptedData:
+    omniroute-password: AgBZoTP+KZP/MCemxaOheC2pt6z52CaVrUsmhJnbmjm+NZoW3J/MhvZ/cPuBj+jaq8VHdd7v9+XZWEftJy8H4mtGWoK3lzEo0bIf40quwuaccQMw7F1z2c86UIS5BkmlhISAue1FmryaEmqUH7uugdoY1zn0dk2etAyXNnAqqoR82xQYACHOzPq1w4bKKaapSwZCN0LrHgx9jfvAKBFf1mhL4MGIGQfd1J26p4c8wRwG9B+pOKk8fOGlZDR1nAuY92ZPb5SNucEka4M0XcQYehi+YR2a3nx2h0UFWbCtF7qtTNuN2yE4SVA2x6Nf0aoIAy7PB0uG8hWbDmwFdDu/SVghXkVyjd6E8e58r8yODlv6davPcK6LtaL3b+BFv+5aaiCXPl4bqlLiU8g1Bn8F50PH4/k24oA7xwx8LtDKrLYl38Hoi731AXIxtIyg366tU5MbQBwFy2CxhCcHI2BQPkmCjwMRncJRT3gByBmV6tLnsXYcFcULv2AaDXyIhhPRDrC3bc/Ya/q7hAWHHOb78n8MrnV1AC43g6zR0Akx59t2VQju68ib6lplQmY8uXQzS2tPbMHMRV+ROVVp8M3wWMDhwPR4PR5UHku2vCt8BZDBIFUF9qj3uqo2NWQmwi8P3iaPyz5/ux95atT3HM8tsvPwJF/Bkmhts7hNdR0+WNFk1v+v2ZNjcAVouJ4cleTtABIMH7teS+9kst1e0y8UtEr7Jb1PzXPL/5AtVpLb27iSUA==
+  template:
+    metadata:
+      name: ai-subscriptions-exporter
+      namespace: ai-subscriptions
+    type: Opaque

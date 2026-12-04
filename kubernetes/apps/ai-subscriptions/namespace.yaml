@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-subscriptions
+  labels:
+    # Prometheus glob-picks namespaces for pod discovery; the PodMonitor is the
+    # real gate, this keeps service discovery cheap.
+    kubernetes.io/metadata.name: ai-subscriptions
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest

@@ -34,6 +34,24 @@ memory store for the agent workstations and their CLIs. They all write to one me
 - Vision support is mixed across the free set (`beam-free` is text-only), so
   `HINDSIGHT_API_LLM_VISION=false` refuses image attachments rather than risking
   a text-only model.
+- Worker fan-out is capped in the chart at `HINDSIGHT_API_WORKER_MAX_SLOTS=4`
+  (2 reserved for consolidation, 2 shared) and
+  `HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT=2`. The default 10
+  slots let a restart's recovered `refresh_mental_model` backlog run ten
+  concurrent predicts and OOM-kill the `api` container at its 3Gi limit about
+  36s after boot, on a loop. The limit is deliberate; the fan-out was the bug.
+  If you raise the slots, read `peak_rss_mb` from the `[WORKER_STATS]` log line
+  first, not the request value.
+- `HINDSIGHT_API_WORKER_MAX_RETRIES=1`, not the default 3: a failed
+  `refresh_mental_model` is nearly always a 502 (`all free OpenCode models
+  failed`) or a 300s wall-clock timeout, both of which the retries reproduce
+  rather than fix, at 3x the LLM work. `refresh_mental_model` also dominates the
+  failure table in `async_operations` (~2333 failed vs 635 completed), so its
+  backlog is the steady source of that work.
+- The `api` container inherits `HINDSIGHT_API_PORT=tcp://…` from the
+  `hindsight-api` Service, which `HindsightConfig.from_env()` cannot parse as an
+  int. Set `HINDSIGHT_API_PORT=8888` explicitly when you run any Python that
+  loads the config inside the pod (`kubectl exec`), or it raises `ValueError`.
 - `HINDSIGHT_API_RETAIN_MAX_COMPLETION_TOKENS=32000`: the free catalog includes
   models with a 32k output cap, and a retain asks for the configured budget, so
   32k avoids a 64k request against a 32k model. It is still well above the default

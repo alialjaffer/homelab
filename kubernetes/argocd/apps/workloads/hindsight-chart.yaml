@@ -37,7 +37,10 @@ spec:
             # daily free cap. OmniRoute makes the traffic visible and gives it a
             # fallback chain, and the local GPU has no quota to drain.
             HINDSIGHT_API_LLM_BASE_URL: http://omniroute.omniroute.svc.cluster.local:20128/api/v1
-            HINDSIGHT_API_LLM_MODEL: local/qwen2.5-coder:14b
+            # memory-maintenance combo: local GPU first, then the free
+            # OpenCode lane (zen-bridge) so memory work keeps running while
+            # the GPU is paused for gaming.
+            HINDSIGHT_API_LLM_MODEL: memory-maintenance
             HINDSIGHT_API_LLM_VISION: "false"
             HINDSIGHT_API_LLM_MAX_RETRIES: "1"
             HINDSIGHT_API_LLM_TIMEOUT: "180"

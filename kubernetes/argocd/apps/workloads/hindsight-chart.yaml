@@ -63,6 +63,13 @@ spec:
             # models failed" or a 300s wall-clock timeout, so the 3 retries
             # bought nothing and multiplied the LLM work per task.
             HINDSIGHT_API_WORKER_MAX_RETRIES: "1"
+            # Slots are floors, not ceilings: a type with a reservation may
+            # overflow into the shared slot, so consolidation (reservation 1)
+            # plus a refresh still ran two batches at once and pushed the
+            # container to 2737MiB. One batch in flight at a time is what
+            # actually bounds the peak. Batch size stays 4 above: their split
+            # path needs it.
+            HINDSIGHT_API_CONSOLIDATION_LLM_MAX_CONCURRENT: "1"
             HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
             HINDSIGHT_API_RETAIN_EXTRACTION_MODE: custom
             HINDSIGHT_API_RETAIN_CUSTOM_INSTRUCTIONS: |

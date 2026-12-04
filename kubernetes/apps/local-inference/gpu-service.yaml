@@ -6,10 +6,14 @@
 # the tailnet policy grants tag:k8s -> autogroup:member only tcp:22, so pod
 # traffic to any other port on a user device is silently dropped.
 #
-# Pods cannot resolve the Windows hostname (the cluster resolver only knows
-# cluster.local), so the address is pinned here. If the router hands the
-# desktop a new lease, change it in this one place:
-#   kubectl -n local-inference get endpointslices -l kubernetes.io/service-name=gpu-ollama
+# A selectorless Service with explicit Endpoints is used instead of an
+# ExternalName Service: ExternalName resolves via CNAME, and pods in this
+# cluster fail to resolve one (getent returns not found), while a ClusterIP is
+# DNAT'd by kube-proxy and needs no name lookup for the destination.
+#
+# Pods cannot resolve the Windows hostname either (the cluster resolver only
+# knows cluster.local), so the address is pinned here. If the router hands the
+# desktop a new lease, change it in this one place.
 apiVersion: v1
 kind: Service
 metadata:
@@ -18,10 +22,24 @@ metadata:
     app.kubernetes.io/name: gpu-ollama
     app.kubernetes.io/part-of: local-inference
 spec:
-  type: ExternalName
-  externalName: 192.168.8.177
+  type: ClusterIP
   ports:
     - name: http
       port: 11434
       targetPort: 11434
       protocol: TCP
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: gpu-ollama
+  labels:
+    app.kubernetes.io/name: gpu-ollama
+    app.kubernetes.io/part-of: local-inference
+subsets:
+  - addresses:
+      - ip: 192.168.8.177
+    ports:
+      - name: http
+        port: 11434
+        protocol: TCP

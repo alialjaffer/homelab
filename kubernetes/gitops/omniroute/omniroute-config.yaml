@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: omniroute-config
+  namespace: omniroute
+data:
+  API_HOST: "0.0.0.0"
+  APP_LOG_LEVEL: "info"
+  AUTH_COOKIE_SECURE: "true"
+  DASHBOARD_PORT: "20128"
+  DATA_DIR: "/app/data"
+  LIVE_WS_ALLOWED_ORIGINS: "https://omniroute.tail6c5083.ts.net"
+  LIVE_WS_HOST: "0.0.0.0"
+  LIVE_WS_PORT: "20132"
+  NEXT_PUBLIC_BASE_URL: "https://omniroute.tail6c5083.ts.net"
+  NODE_OPTIONS: "--max-old-space-size=3072"
+  OMNIROUTE_PUBLIC_URL: "https://omniroute.tail6c5083.ts.net"
+  PORT: "20128"
+  REQUIRE_API_KEY: "true"
+  SHUTDOWN_TIMEOUT_MS: "30000"

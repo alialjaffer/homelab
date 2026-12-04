@@ -57,3 +57,28 @@ image is back in a registry that keeps it.
 * Hindsight does not call the bridge directly; it talks to OmniRoute, which
   routes to the bridge, so memory maintenance keeps working while the GPU is
   paused for gaming.
+
+## Why this namespace is not under kubernetes/apps
+
+The ApplicationSet `workloads` generates one Application per directory under
+`kubernetes/apps/*`. OmniRoute's namespace was created by hand and its PVC,
+ConfigMap and Secrets never existed in git, so an Application there adopted
+the directory, found the namespace nearly empty, and pruned the running
+resources. Keep these manifests under `kubernetes/gitops/` and apply them
+with `kubectl apply -k` until the whole namespace is described in git.
+
+Everything the pod needs is now in this directory, including the data PVC and
+both Secrets (sealed), so a re-apply reproduces the full state.
+
+## If the secret is ever lost again
+
+`STORAGE_ENCRYPTION_KEY` is only in the Secret. The SQLite database stores
+provider API keys as `enc:v1:…`, so a new key makes them undecryptable and
+every connection reports "Missing API key". Recovering means re-entering each
+provider key with
+
+    PATCH /api/providers/<connectionId> {"apiKey": "…"}
+
+The admin login is a bcrypt hash inside `key_value`, so it survives a new
+`INITIAL_PASSWORD` as long as the password value itself matches; the exporter
+Secret in `ai-subscriptions` also carries the current one.

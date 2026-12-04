@@ -1,0 +1,16 @@
+# The data PVC is listed here so that a re-sync can never drop it by
+# omission: its backing Longhorn PV uses Retain, so the volume and the
+# SQLite database survive even if the claim object is deleted, and the
+# claim re-binds by volumeName.
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: omniroute-data
+  namespace: omniroute
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 10Gi

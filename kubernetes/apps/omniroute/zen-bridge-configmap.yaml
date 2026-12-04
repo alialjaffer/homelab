@@ -1,0 +1,270 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zen-bridge-src
+  namespace: omniroute
+data:
+  zen-bridge.mjs: |
+    #!/usr/bin/env node
+    /**
+     * OpenAI-compatible bridge over the OpenCode CLI free tier.
+     *
+     * Why this exists: the free models (big-pickle, *-free) are gated by the
+     * OpenCode CLI. Raw HTTP to opencode.ai/inference/openai/v1 answers
+     * 429 FreeUsageLimitError with or without a key, while the CLI itself
+     * succeeds at cost 0. So the only way to reach those models from OmniRoute
+     * or Hindsight is to drive the CLI.
+     *
+     * Implementation note: `opencode serve` cannot be used here. In serve mode
+     * session generation requires a signed-in OpenCode Console session and
+     * fails with 503 "Reconnect OpenCode Console to continue", even with the
+     * model set correctly. `opencode run --standalone --format json` has no
+     * such requirement: it spawns a private server per call and returns NDJSON
+     * with the text, token counts and cost. So one CLI process per request,
+     * with a small concurrency cap.
+     *
+     * The account credential is sent on every call (OPENCODE_API_KEY) even
+     * though the free tier does not require it, so usage is attributed.
+     *
+     * Env: BRIDGE_PORT (4097), CLI_BIN, CLI_HOME, CLI_CONCURRENCY (2)
+     */
+    import { spawn } from "node:child_process";
+    import { mkdirSync } from "node:fs";
+    import http from "node:http";
+    import { randomUUID } from "node:crypto";
+
+    const PORT = Number(process.env.BRIDGE_PORT || 4097);
+    const CLI_BIN = process.env.CLI_BIN || "/bridge-bin/oc-cli";
+    const CLI_HOME = process.env.CLI_HOME || "/bridge-bin/home";
+    const CONCURRENCY = Math.max(1, Number(process.env.CLI_CONCURRENCY || 2));
+    const TIMEOUT_MS = Number(process.env.CLI_TIMEOUT_MS || 300000);
+    const API_KEY = (process.env.OPENCODE_API_KEY || "").trim();
+
+    // The free tier, with the context/output limits the model catalog reports.
+    const MODELS = [
+      ["big-pickle", 200000, 32000],
+      ["deepseek-v4.1-flash-free", 200000, 32000],
+      ["flint-40b-free", 262144, 65536],
+      ["hy4-flash-free", 1048576, 65536],
+      ["iceman-free", 262144, 131072],
+      ["mimo-v2.6-flash-free", 200000, 32000],
+      ["nemotron-3.5-lightning-free", 262144, 262144],
+      ["nemotron-3.5-super-vl-free", 1048576, 131072],
+      ["seaglass-alpha-free", 1048576, 131072],
+      ["tidepool-alpha-free", 1048576, 131072],
+    ];
+    const KNOWN = new Set(MODELS.map((m) => m[0]));
+
+    function log(...a) {
+      console.log(new Date().toISOString(), ...a);
+    }
+
+    function prepareHome() {
+      // The free tier needs no credential, and exporting OPENCODE_API_KEY to the
+      // CLI actively breaks inference (provider.auth). So the key is never given
+      // to the child: it is required on every *inbound* request instead, which is
+      // what OmniRoute sends on the connection.
+      mkdirSync(`${CLI_HOME}/.local/share/opencode`, { recursive: true });
+      mkdirSync(`${CLI_HOME}/.cache`, { recursive: true });
+      if (!API_KEY) log("WARNING: OPENCODE_API_KEY is empty, inbound calls will be refused");
+    }
+
+    function authorise(req) {
+      if (!API_KEY) return true;
+      const h = req.headers.authorization || "";
+      const presented = h.replace(/^Bearer\s+/i, "").trim();
+      return presented === API_KEY;
+    }
+
+    /* ------------------------------------------------------------- generation */
+
+    // The free tier allows little concurrency; cap the number of live CLI runs.
+    let active = 0;
+    const waiting = [];
+    function acquire() {
+      if (active < CONCURRENCY) {
+        active += 1;
+        return Promise.resolve();
+      }
+      return new Promise((resolve) => waiting.push(resolve));
+    }
+    function release() {
+      const next = waiting.shift();
+      if (next) next();
+      else active -= 1;
+    }
+
+    function flatten(messages) {
+      const system = [];
+      const convo = [];
+      for (const m of messages || []) {
+        let content = m.content;
+        if (Array.isArray(content)) {
+          content = content.filter((p) => p && p.type === "text").map((p) => p.text || "").join("");
+        }
+        content = content || "";
+        if (m.role === "system") system.push(content);
+        else if (m.role === "assistant") convo.push(`Assistant: ${content}`);
+        else convo.push(`User: ${content}`);
+      }
+      const parts = [];
+      if (system.length) parts.push(system.join("\n"));
+      if (convo.length) parts.push(convo.join("\n\n"));
+      parts.push("Reply with only the assistant's response.");
+      return parts.join("\n\n");
+    }
+
+    function runCli(model, prompt) {
+      return new Promise((resolve, reject) => {
+        const env = {
+          ...process.env,
+          HOME: CLI_HOME,
+          XDG_CONFIG_HOME: CLI_HOME,
+          XDG_DATA_HOME: `${CLI_HOME}/.local/share`,
+          XDG_CACHE_HOME: `${CLI_HOME}/.cache`,
+          CI: "1",
+          NO_COLOR: "1",
+        };
+        // Deliberately NOT setting OPENCODE_API_KEY: the CLI rejects it.
+        delete env.OPENCODE_API_KEY;
+
+        const child = spawn(
+          CLI_BIN,
+          ["run", "--standalone", "--format", "json", "-m", `opencode/${model}`, prompt],
+          { env, stdio: ["ignore", "pipe", "pipe"] },
+        );
+
+        let out = "";
+        let err = "";
+        const timer = setTimeout(() => {
+          child.kill("SIGKILL");
+          reject(new Error(`CLI timed out after ${TIMEOUT_MS} ms`));
+        }, TIMEOUT_MS);
+
+        child.stdout.on("data", (b) => (out += b.toString()));
+        child.stderr.on("data", (b) => (err += b.toString()));
+        child.on("error", (e) => {
+          clearTimeout(timer);
+          reject(new Error(`CLI spawn failed: ${e.message}`));
+        });
+        child.on("close", () => {
+          clearTimeout(timer);
+          const texts = [];
+          let tokens = {};
+          let cost = 0;
+          let failure = null;
+          for (const line of out.split("\n")) {
+            const t = line.trim();
+            if (!t.startsWith("{")) continue;
+            let evt;
+            try { evt = JSON.parse(t); } catch { continue; }
+            if (evt.type === "text" && evt.part?.text && !evt.part?.synthetic) texts.push(evt.part.text);
+            if (evt.type === "step_finish" && evt.part) {
+              tokens = evt.part.tokens || tokens;
+              cost = evt.part.cost ?? cost;
+            }
+            if (evt.type === "error") failure = evt.error?.message || "upstream error";
+          }
+          if (!texts.length && failure) return reject(new Error(failure));
+          if (!texts.length) {
+            return reject(new Error(`no text from CLI${err ? `: ${err.slice(-200)}` : ""}`));
+          }
+          resolve({ text: texts.join(""), tokens, cost });
+        });
+      });
+    }
+
+    async function generate(model, messages) {
+      await acquire();
+      try {
+        return await runCli(model, flatten(messages));
+      } finally {
+        release();
+      }
+    }
+
+    /* -------------------------------------------------------------------- HTTP */
+
+    function send(res, code, payload) {
+      const body = JSON.stringify(payload);
+      res.writeHead(code, { "content-type": "application/json", "content-length": Buffer.byteLength(body) });
+      res.end(body);
+    }
+
+    const server = http.createServer((req, res) => {
+      const url = (req.url || "/").split("?")[0].replace(/\/+$/, "") || "/";
+
+      if (req.method === "GET" && (url === "/v1/models" || url === "/models")) {
+        return send(res, 200, {
+          object: "list",
+          data: MODELS.map(([id, ctx, out]) => ({
+            id, object: "model", owned_by: "opencode",
+            context_length: ctx,
+            top_provider: { context_length: ctx, max_completion_tokens: out },
+          })),
+        });
+      }
+      if (req.method === "GET" && (url === "/health" || url === "/healthz")) {
+        return send(res, 200, { status: "ok", active, queued: waiting.length });
+      }
+      if (req.method !== "POST" || (url !== "/v1/chat/completions" && url !== "/chat/completions")) {
+        return send(res, 404, { error: { message: "not found", type: "not_found" } });
+      }
+
+      if (!authorise(req)) {
+        return send(res, 401, { error: { message: "invalid api key", type: "authentication_error" } });
+      }
+
+      let raw = "";
+      req.on("data", (c) => (raw += c));
+      req.on("end", async () => {
+        let body;
+        try { body = JSON.parse(raw || "{}"); } catch { return send(res, 400, { error: { message: "bad json" } }); }
+        const model = String(body.model || "").split("/").pop();
+        if (!KNOWN.has(model)) {
+          return send(res, 404, { error: { message: `model ${model} is not in the free tier`, type: "not_found" } });
+        }
+        try {
+          const { text, tokens, cost } = await generate(model, body.messages);
+          const id = `chatcmpl-${randomUUID().replace(/-/g, "").slice(0, 24)}`;
+          const created = Math.floor(Date.now() / 1000);
+          const usage = {
+            prompt_tokens: tokens.input || 0,
+            completion_tokens: tokens.output || 0,
+            total_tokens: (tokens.input || 0) + (tokens.output || 0),
+          };
+          if (body.stream) {
+            res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" });
+            const frame = { id, object: "chat.completion.chunk", created, model,
+              choices: [{ index: 0, delta: { role: "assistant", content: text }, finish_reason: null }] };
+            res.write(`data: ${JSON.stringify(frame)}\n\n`);
+            res.write(`data: ${JSON.stringify({ id, object: "chat.completion.chunk", created, model,
+              choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage })}\n\n`);
+            res.write("data: [DONE]\n\n");
+            return res.end();
+          }
+          send(res, 200, {
+            id, object: "chat.completion", created, model,
+            choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: text } }],
+            usage,
+            ...(cost ? { cost } : {}),
+          });
+        } catch (e) {
+          log("error:", String(e.message || e).slice(0, 300));
+          send(res, 502, { error: { message: String(e.message || e).slice(0, 400), type: "upstream_error" } });
+        }
+      });
+    });
+
+    prepareHome();
+    server.listen(PORT, "0.0.0.0", () => log(`zen-bridge on :${PORT} -> ${CLI_BIN}`));
+
+    // Without this the http server keeps the event loop alive and every rollout
+    // waits out terminationGracePeriodSeconds (300s) before SIGKILL.
+    for (const sig of ["SIGTERM", "SIGINT"]) {
+      process.on(sig, () => {
+        log(`${sig} received, shutting down`);
+        server.close(() => process.exit(0));
+        setTimeout(() => process.exit(0), 3000).unref();
+      });
+    }

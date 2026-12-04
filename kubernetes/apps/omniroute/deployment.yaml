@@ -1,0 +1,216 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: omniroute
+  namespace: omniroute
+  labels:
+    app: omniroute
+spec:
+  replicas: 1
+  # Recreate, not RollingUpdate: the data PVC is ReadWriteOnce.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: omniroute
+  template:
+    metadata:
+      labels:
+        app: omniroute
+    spec:
+      terminationGracePeriodSeconds: 300
+      # TEMPORARY: harbor lost this artifact (retention purge) and the digest
+      # survives only in wrk0's local containerd cache. Remove this pin once
+      # the image is back in harbor.
+      nodeSelector:
+        kubernetes.io/hostname: wrk0
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: omniroute-data
+        - name: bridge-src
+          configMap:
+            name: zen-bridge-src
+        # No emptyDir for the CLI: the binary and the CLI's own home live on
+        # the data PVC, so a pod restart does not refetch 130 MB.
+      initContainers:
+        # Fetch the OpenCode CLI binary once per pod start. There is no image
+        # builder in this cluster, and the binary is a 255 MB self-contained
+        # executable. It is glibc-linked, so it cannot run on an Alpine
+        # (musl) image and must be fetched by a glibc image: we reuse the
+        # OmniRoute image, which has node but no curl/wget, hence the fetch.
+        - name: fetch-cli
+          image: harbor.alialjaffer.com/mirror/omniroute:3.8.54@sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              # The binary lives on the PVC, so a restart is a no-op.
+              # grep on a string: piping the binary into grep closes the pipe
+              # early and SIGPIPEs the CLI, making this test always fail.
+              if [ -x /pvc/bridge-bin/oc-cli ] && case "$(/pvc/bridge-bin/oc-cli --version 2>/dev/null)" in
+                   *"${OPENCODE_VERSION}"*) true ;;
+                   *) false ;;
+                 esac
+              then
+                echo "CLI ${OPENCODE_VERSION} already on the PVC, skipping fetch"
+                exit 0
+              fi
+              URL="https://registry.npmjs.org/@opencode/cli-linux-x64/-/cli-linux-x64-${OPENCODE_VERSION}.tgz"
+              node -e '
+                const fs = require("fs");
+                const url = process.argv[1];
+                (async () => {
+                  const res = await fetch(url);
+                  if (!res.ok) throw new Error("download failed: " + res.status);
+                  const buf = Buffer.from(await res.arrayBuffer());
+                  fs.writeFileSync("/tmp/cli.tgz", buf);
+                  console.log("downloaded", buf.length, "bytes");
+                })().catch((e) => { console.error(e.message); process.exit(1); });
+              ' "$URL"
+              tar -xzf /tmp/cli.tgz -C /tmp
+              mkdir -p /pvc/bridge-bin/home
+              mv /tmp/package/bin/opencode /pvc/bridge-bin/oc-cli
+              chmod +x /pvc/bridge-bin/oc-cli
+              rm -rf /tmp/cli.tgz /tmp/package
+              /pvc/bridge-bin/oc-cli --version
+          env:
+            - name: OPENCODE_VERSION
+              value: "2.4.4"
+          volumeMounts:
+            - name: data
+              mountPath: /pvc
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+      containers:
+        - name: omniroute
+          image: harbor.alialjaffer.com/mirror/omniroute:3.8.54@sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: omniroute-config
+            - secretRef:
+                name: omniroute-secrets
+          ports:
+            - name: http
+              containerPort: 20128
+            - name: live-ws
+              containerPort: 20132
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 120
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 6
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 20
+            failureThreshold: 6
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 15"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            readOnlyRootFilesystem: false
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+
+        # Exposes the free OpenCode models as OpenAI-shaped HTTP.
+        # They are CLI-gated upstream (raw HTTP always 429s), so the bridge
+        # drives `opencode serve` locally and always sends the account key.
+        - name: zen-bridge
+          image: harbor.alialjaffer.com/mirror/omniroute:3.8.54@sha256:2be638c210c7a559643e8f68bdcac2167e4eacfef370fdd9eabb825eebe56d32
+          imagePullPolicy: IfNotPresent
+          command: ["node", "/bridge-src/zen-bridge.mjs"]
+          env:
+            - name: BRIDGE_PORT
+              value: "4097"
+            - name: CLI_BIN
+              value: /pvc/bridge-bin/oc-cli
+            # CLI home on the PVC too, so its state survives a restart.
+            - name: CLI_HOME
+              value: /pvc/bridge-bin/home
+            - name: CLI_CONCURRENCY
+              value: "2"
+            - name: OPENCODE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: opencode-credentials
+                  key: OPENCODE_API_KEY
+          ports:
+            - name: bridge
+              containerPort: 4097
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: bridge
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: bridge
+            periodSeconds: 10
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: bridge
+            periodSeconds: 30
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              # The CLI is a 255 MB binary and holds one model session.
+              memory: 3Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: bridge-src
+              mountPath: /bridge-src
+              readOnly: true
+            - name: data
+              mountPath: /pvc

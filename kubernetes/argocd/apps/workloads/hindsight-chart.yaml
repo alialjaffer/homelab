@@ -41,6 +41,10 @@ spec:
             HINDSIGHT_API_LLM_VISION: "false"
             HINDSIGHT_API_LLM_MAX_RETRIES: "1"
             HINDSIGHT_API_LLM_TIMEOUT: "180"
+            # The local 14b coder model answers JSON reliably but drifts from the
+            # fact schema on its own; strict mode constrains it with a JSON
+            # schema. Verified supported by this Ollama server.
+            HINDSIGHT_API_LLM_STRICT_SCHEMA_RETAIN: "true"
             # The free OpenCode catalog includes models with a 32k output cap;
             # the default 64k is rejected when one of those serves a call.
             HINDSIGHT_API_RETAIN_MAX_COMPLETION_TOKENS: "32000"

@@ -4,10 +4,11 @@ metadata:
   name: ai-subscriptions-dashboard
   namespace: ai-subscriptions
   labels:
-    # The Grafana sidecar watches any namespace for this label and loads the
-    # JSON it finds under the dashboard folder path.
     grafana_dashboard: "1"
     app.kubernetes.io/part-of: ai-subscriptions
+  annotations:
+    # File it with the other homelab dashboards rather than in General.
+    grafana_dashboard_folder: Infrastructure
 data:
   ai-subscriptions.json: |-
     {
@@ -21,40 +22,70 @@ data:
       "panels": [
         {
           "collapsed": false,
-          "gridPos": { "h": 4, "w": 24, "x": 0, "y": 0 },
+          "gridPos": {
+            "h": 4,
+            "w": 24,
+            "x": 0,
+            "y": 0
+          },
           "id": 1,
           "panels": [],
           "title": "Which subscription earns its $10",
           "type": "row"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "description": "The cheapest subscription per unit of usable allowance. Value is the allowance left divided by the monthly price, so a bigger number is better. It answers \"which $10 buys the most headroom right now\". DeepSeek is excluded: its wallet has no cap, so a ratio would be meaningless.",
           "fieldConfig": {
             "defaults": {
-              "color": { "mode": "thresholds" },
+              "color": {
+                "mode": "thresholds"
+              },
               "decimals": 0,
               "unit": "none",
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
-                  { "color": "red", "value": null },
-                  { "color": "orange", "value": 1 },
-                  { "color": "green", "value": 3 }
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  },
+                  {
+                    "color": "green",
+                    "value": 3
+                  }
                 ]
               }
             },
             "overrides": []
           },
-          "gridPos": { "h": 7, "w": 8, "x": 0, "y": 4 },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 0,
+            "y": 4
+          },
           "id": 2,
           "options": {
             "colorMode": "background",
             "graphMode": "none",
             "justifyMode": "auto",
             "orientation": "auto",
-            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
-            "textMode": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value_and_name",
             "wideLayout": true
           },
           "targets": [
@@ -68,11 +99,16 @@ data:
           "type": "stat"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "description": "The tightest metering window on each subscription. This is the number that decides whether you can keep working, so it is the headline gauge rather than an average across windows.",
           "fieldConfig": {
             "defaults": {
-              "color": { "mode": "thresholds" },
+              "color": {
+                "mode": "thresholds"
+              },
               "decimals": 1,
               "max": 100,
               "min": 0,
@@ -80,24 +116,45 @@ data:
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
-                  { "color": "red", "value": null },
-                  { "color": "orange", "value": 15 },
-                  { "color": "green", "value": 40 }
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 15
+                  },
+                  {
+                    "color": "green",
+                    "value": 40
+                  }
                 ]
               }
             },
             "overrides": []
           },
-          "gridPos": { "h": 7, "w": 8, "x": 8, "y": 4 },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 8,
+            "y": 4
+          },
           "id": 3,
           "options": {
             "minVizHeight": 75,
             "minVizWidth": 75,
             "orientation": "auto",
-            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
             "showThresholdLabels": false,
             "showThresholdMarkers": true,
-            "sizing": "auto"
+            "sizing": "auto",
+            "textMode": "value_and_name"
           },
           "targets": [
             {
@@ -110,33 +167,75 @@ data:
           "type": "gauge"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "description": "Whether each subscription can be used right now. Any provider reporting a reached limit or a stale quota shown here needs attention; the flag detail is in the table below.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "Whether each subscription can be trusted and used right now. The value is the worst of \"limit reached\" and \"quota answer is stale\", so a provider whose key or upstream is failing shows BLOCKED instead of passing on a repeated old number.",
           "fieldConfig": {
             "defaults": {
-              "color": { "mode": "thresholds" },
+              "color": {
+                "mode": "thresholds"
+              },
               "mappings": [
-                { "options": { "0": { "color": "green", "index": 0, "text": "OK" } }, "type": "value" },
-                { "options": { "1": { "color": "red", "index": 1, "text": "BLOCKED" } }, "type": "value" }
+                {
+                  "options": {
+                    "0": {
+                      "color": "green",
+                      "index": 0,
+                      "text": "OK"
+                    }
+                  },
+                  "type": "value"
+                },
+                {
+                  "options": {
+                    "1": {
+                      "color": "red",
+                      "index": 1,
+                      "text": "BLOCKED"
+                    }
+                  },
+                  "type": "value"
+                }
               ],
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
             },
             "overrides": []
           },
-          "gridPos": { "h": 7, "w": 8, "x": 16, "y": 4 },
+          "gridPos": {
+            "h": 7,
+            "w": 8,
+            "x": 16,
+            "y": 4
+          },
           "id": 4,
           "options": {
             "colorMode": "background",
             "graphMode": "none",
             "justifyMode": "auto",
             "orientation": "horizontal",
-            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
             "textMode": "value_and_name",
             "wideLayout": true
           },
           "targets": [
             {
-              "expr": "max by (provider) (ai_subscription_limit_reached) or on(provider) max by (provider) (ai_subscription_source_stale)",
+              "expr": "max by (provider) ({__name__=~\"ai_subscription_limit_reached|ai_subscription_source_stale\"}) or on(provider) max by (provider) (ai_subscription_configured) * 0",
               "legendFormat": "{{provider}}",
               "refId": "A"
             }
@@ -146,18 +245,28 @@ data:
         },
         {
           "collapsed": false,
-          "gridPos": { "h": 4, "w": 24, "x": 0, "y": 11 },
+          "gridPos": {
+            "h": 4,
+            "w": 24,
+            "x": 0,
+            "y": 11
+          },
           "id": 5,
           "panels": [],
           "title": "Quota per window",
           "type": "row"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "description": "Every metering window a subscription enforces, so the shape of the limit is visible: a plan can look healthy weekly while its 5-hour window is spent. Percent remaining, higher is better.",
           "fieldConfig": {
             "defaults": {
-              "color": { "mode": "palette-classic" },
+              "color": {
+                "mode": "palette-classic"
+              },
               "custom": {
                 "axisBorderShow": false,
                 "axisCenteredZero": false,
@@ -168,35 +277,70 @@ data:
                 "drawStyle": "line",
                 "fillOpacity": 8,
                 "gradientMode": "none",
-                "hideFrom": { "legend": false, "tooltip": false, "viz": false },
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
                 "insertNulls": false,
                 "lineInterpolation": "stepAfter",
                 "lineWidth": 1,
                 "pointSize": 5,
-                "scaleDistribution": { "type": "linear" },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
                 "showPoints": "never",
                 "spanNulls": false,
-                "stacking": { "group": "A", "mode": "none" },
-                "thresholdsStyle": { "mode": "off" }
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
               },
               "decimals": 1,
               "max": 100,
               "min": 0,
               "unit": "percent",
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
             },
             "overrides": []
           },
-          "gridPos": { "h": 9, "w": 12, "x": 0, "y": 15 },
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 0,
+            "y": 15
+          },
           "id": 6,
           "options": {
-            "legend": { "calcs": ["min", "lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true },
-            "tooltip": { "mode": "multi", "sort": "desc" }
+            "legend": {
+              "calcs": [
+                "min",
+                "lastNotNull"
+              ],
+              "displayMode": "table",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
           },
           "targets": [
             {
               "expr": "ai_subscription_quota_remaining_percent{window!=\"credits_usd\"}",
-              "legendFormat": "{{provider}} · {{window}}",
+              "legendFormat": "{{provider}} \u00b7 {{window}}",
               "refId": "A"
             }
           ],
@@ -204,11 +348,16 @@ data:
           "type": "timeseries"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "description": "Cash value consumed in each window. This is the honest comparison between a flat-fee plan and pay-as-you-go: it shows what the allowance is actually worth, not how many requests it took.",
           "fieldConfig": {
             "defaults": {
-              "color": { "mode": "palette-classic" },
+              "color": {
+                "mode": "palette-classic"
+              },
               "custom": {
                 "axisBorderShow": false,
                 "axisCenteredZero": false,
@@ -219,33 +368,67 @@ data:
                 "drawStyle": "line",
                 "fillOpacity": 10,
                 "gradientMode": "none",
-                "hideFrom": { "legend": false, "tooltip": false, "viz": false },
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
                 "insertNulls": false,
                 "lineInterpolation": "smooth",
                 "lineWidth": 2,
                 "pointSize": 5,
-                "scaleDistribution": { "type": "linear" },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
                 "showPoints": "never",
                 "spanNulls": false,
-                "stacking": { "group": "A", "mode": "none" },
-                "thresholdsStyle": { "mode": "off" }
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
               },
               "decimals": 2,
               "unit": "currencyUSD",
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
             },
             "overrides": []
           },
-          "gridPos": { "h": 9, "w": 12, "x": 12, "y": 15 },
+          "gridPos": {
+            "h": 9,
+            "w": 12,
+            "x": 12,
+            "y": 15
+          },
           "id": 7,
           "options": {
-            "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true },
-            "tooltip": { "mode": "multi", "sort": "desc" }
+            "legend": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "displayMode": "table",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
           },
           "targets": [
             {
               "expr": "ai_subscription_window_used",
-              "legendFormat": "{{provider}} · {{window}}",
+              "legendFormat": "{{provider}} \u00b7 {{window}}",
               "refId": "A"
             }
           ],
@@ -254,67 +437,28 @@ data:
         },
         {
           "collapsed": false,
-          "gridPos": { "h": 4, "w": 24, "x": 0, "y": 24 },
+          "gridPos": {
+            "h": 4,
+            "w": 24,
+            "x": 0,
+            "y": 24
+          },
           "id": 8,
           "panels": [],
           "title": "Value for money",
           "type": "row"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "description": "How much of the included monthly allowance has been burned. Under 100% means the plan still has headroom; a flat line near the top means the subscription is the bottleneck.",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "How fast each window is consuming allowance, in that window's own unit. A flat zero means the subscription is paid for and idle; a steep line means it is the one doing the work. This is the shape behind \"are they used equally\".",
           "fieldConfig": {
             "defaults": {
-              "color": { "mode": "continuous-GrYlRd" },
-              "custom": {
-                "axisBorderShow": false,
-                "axisCenteredZero": false,
-                "axisColorMode": "text",
-                "axisLabel": "",
-                "axisPlacement": "auto",
-                "barAlignment": 0,
-                "drawStyle": "bars",
-                "fillOpacity": 70,
-                "gradientMode": "scheme",
-                "hideFrom": { "legend": false, "tooltip": false, "viz": false },
-                "insertNulls": false,
-                "lineInterpolation": "linear",
-                "lineWidth": 1,
-                "pointSize": 5,
-                "scaleDistribution": { "type": "linear" },
-                "showPoints": "never",
-                "spanNulls": false,
-                "stacking": { "group": "A", "mode": "normal" },
-                "thresholdsStyle": { "mode": "off" }
+              "color": {
+                "mode": "continuous-GrYlRd"
               },
-              "decimals": 2,
-              "unit": "currencyUSD",
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
-            },
-            "overrides": []
-          },
-          "gridPos": { "h": 9, "w": 8, "x": 0, "y": 28 },
-          "id": 9,
-          "options": {
-            "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true },
-            "tooltip": { "mode": "multi", "sort": "desc" }
-          },
-          "targets": [
-            {
-              "expr": "ai_subscription_monthly_allowance_usd / ai_subscription_monthly_price_usd",
-              "legendFormat": "{{provider}} multiple",
-              "refId": "A"
-            }
-          ],
-          "title": "Included allowance per $1 of price",
-          "type": "timeseries"
-        },
-        {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "description": "Requests OmniRoute routed per subscription. Zero here for a plan you pay for every month is the clearest signal that the subscription is not earning its price.",
-          "fieldConfig": {
-            "defaults": {
-              "color": { "mode": "palette-classic" },
               "custom": {
                 "axisBorderShow": false,
                 "axisCenteredZero": false,
@@ -325,28 +469,150 @@ data:
                 "drawStyle": "line",
                 "fillOpacity": 10,
                 "gradientMode": "none",
-                "hideFrom": { "legend": false, "tooltip": false, "viz": false },
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
+                "insertNulls": false,
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "pointSize": 5,
+                "scaleDistribution": {
+                  "type": "linear"
+                },
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
+              },
+              "decimals": 3,
+              "unit": "short",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "gridPos": {
+            "h": 9,
+            "w": 8,
+            "x": 0,
+            "y": 28
+          },
+          "id": 9,
+          "options": {
+            "legend": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "displayMode": "table",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "expr": "deriv(ai_subscription_window_used[6h]) * 3600",
+              "legendFormat": "{{provider}} \u00b7 {{window}}",
+              "refId": "A"
+            }
+          ],
+          "title": "Burn rate (allowance per hour)",
+          "type": "timeseries"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "description": "Requests OmniRoute routed per subscription. Zero here for a plan you pay for every month is the clearest signal that the subscription is not earning its price.",
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "custom": {
+                "axisBorderShow": false,
+                "axisCenteredZero": false,
+                "axisColorMode": "text",
+                "axisLabel": "",
+                "axisPlacement": "auto",
+                "barAlignment": 0,
+                "drawStyle": "line",
+                "fillOpacity": 10,
+                "gradientMode": "none",
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
                 "insertNulls": false,
                 "lineInterpolation": "smooth",
                 "lineWidth": 2,
                 "pointSize": 5,
-                "scaleDistribution": { "type": "linear" },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
                 "showPoints": "never",
                 "spanNulls": false,
-                "stacking": { "group": "A", "mode": "none" },
-                "thresholdsStyle": { "mode": "off" }
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
               },
               "decimals": 0,
               "unit": "short",
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
             },
             "overrides": []
           },
-          "gridPos": { "h": 9, "w": 8, "x": 8, "y": 28 },
+          "gridPos": {
+            "h": 9,
+            "w": 8,
+            "x": 8,
+            "y": 28
+          },
           "id": 10,
           "options": {
-            "legend": { "calcs": ["lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true },
-            "tooltip": { "mode": "multi", "sort": "desc" }
+            "legend": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "displayMode": "table",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
           },
           "targets": [
             {
@@ -359,11 +625,16 @@ data:
           "type": "timeseries"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "description": "Provider-reported speed and latency. A cheap subscription that answers slowly is not cheap in wall-clock terms, so this sits next to the money panels rather than in a separate view.",
           "fieldConfig": {
             "defaults": {
-              "color": { "mode": "palette-classic" },
+              "color": {
+                "mode": "palette-classic"
+              },
               "custom": {
                 "axisBorderShow": false,
                 "axisCenteredZero": false,
@@ -374,28 +645,63 @@ data:
                 "drawStyle": "line",
                 "fillOpacity": 10,
                 "gradientMode": "none",
-                "hideFrom": { "legend": false, "tooltip": false, "viz": false },
+                "hideFrom": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": false
+                },
                 "insertNulls": false,
                 "lineInterpolation": "smooth",
                 "lineWidth": 2,
                 "pointSize": 5,
-                "scaleDistribution": { "type": "linear" },
+                "scaleDistribution": {
+                  "type": "linear"
+                },
                 "showPoints": "never",
                 "spanNulls": false,
-                "stacking": { "group": "A", "mode": "none" },
-                "thresholdsStyle": { "mode": "off" }
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                },
+                "thresholdsStyle": {
+                  "mode": "off"
+                }
               },
               "decimals": 1,
               "unit": "short",
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
             },
             "overrides": []
           },
-          "gridPos": { "h": 9, "w": 8, "x": 16, "y": 28 },
+          "gridPos": {
+            "h": 9,
+            "w": 8,
+            "x": 16,
+            "y": 28
+          },
           "id": 11,
           "options": {
-            "legend": { "calcs": ["mean", "lastNotNull"], "displayMode": "table", "placement": "bottom", "showLegend": true },
-            "tooltip": { "mode": "multi", "sort": "desc" }
+            "legend": {
+              "calcs": [
+                "mean",
+                "lastNotNull"
+              ],
+              "displayMode": "table",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
           },
           "targets": [
             {
@@ -409,72 +715,183 @@ data:
         },
         {
           "collapsed": false,
-          "gridPos": { "h": 4, "w": 24, "x": 0, "y": 37 },
+          "gridPos": {
+            "h": 4,
+            "w": 24,
+            "x": 0,
+            "y": 37
+          },
           "id": 12,
           "panels": [],
           "title": "Detail",
           "type": "row"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "description": "One row per subscription and window: what is left, when it frees up, whether the answer is stale, and how long until the clock resets. The \"stale\" column is the one to trust over the percentage when a provider key has problems.",
           "fieldConfig": {
             "defaults": {
               "custom": {
                 "align": "auto",
-                "cellOptions": { "type": "auto" },
+                "cellOptions": {
+                  "type": "auto"
+                },
                 "inspect": false
               },
               "mappings": [],
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
             },
             "overrides": [
               {
-                "matcher": { "id": "byName", "options": "Left %" },
+                "matcher": {
+                  "id": "byName",
+                  "options": "Left %"
+                },
                 "properties": [
                   {
                     "id": "custom.cellOptions",
-                    "value": { "mode": "gradient", "type": "color-background" }
+                    "value": {
+                      "mode": "gradient",
+                      "type": "color-background"
+                    }
                   },
                   {
                     "id": "thresholds",
                     "value": {
                       "mode": "absolute",
                       "steps": [
-                        { "color": "red", "value": null },
-                        { "color": "orange", "value": 15 },
-                        { "color": "green", "value": 40 }
+                        {
+                          "color": "red",
+                          "value": null
+                        },
+                        {
+                          "color": "orange",
+                          "value": 15
+                        },
+                        {
+                          "color": "green",
+                          "value": 40
+                        }
                       ]
                     }
                   },
-                  { "id": "unit", "value": "percent" },
-                  { "id": "decimals", "value": 1 }
+                  {
+                    "id": "unit",
+                    "value": "percent"
+                  },
+                  {
+                    "id": "decimals",
+                    "value": 1
+                  }
                 ]
               },
               {
-                "matcher": { "id": "byName", "options": "Stale" },
+                "matcher": {
+                  "id": "byName",
+                  "options": "Stale"
+                },
                 "properties": [
                   {
                     "id": "mappings",
                     "value": [
-                      { "options": { "0": { "color": "green", "index": 0, "text": "no" } }, "type": "value" },
-                      { "options": { "1": { "color": "red", "index": 1, "text": "YES" } }, "type": "value" }
+                      {
+                        "options": {
+                          "0": {
+                            "color": "green",
+                            "index": 0,
+                            "text": "no"
+                          }
+                        },
+                        "type": "value"
+                      },
+                      {
+                        "options": {
+                          "1": {
+                            "color": "red",
+                            "index": 1,
+                            "text": "YES"
+                          }
+                        },
+                        "type": "value"
+                      }
                     ]
                   }
                 ]
               },
-              { "matcher": { "id": "byName", "options": "Resets in" }, "properties": [{ "id": "unit", "value": "s" }] },
-              { "matcher": { "id": "byName", "options": "Used" }, "properties": [{ "id": "decimals", "value": 2 }] },
-              { "matcher": { "id": "byName", "options": "Limit" }, "properties": [{ "id": "decimals", "value": 2 }] }
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Resets in"
+                },
+                "properties": [
+                  {
+                    "id": "unit",
+                    "value": "s"
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Used"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Limit"
+                },
+                "properties": [
+                  {
+                    "id": "decimals",
+                    "value": 2
+                  }
+                ]
+              }
             ]
           },
-          "gridPos": { "h": 10, "w": 16, "x": 0, "y": 41 },
+          "gridPos": {
+            "h": 10,
+            "w": 16,
+            "x": 0,
+            "y": 41
+          },
           "id": 13,
           "options": {
             "cellHeight": "sm",
-            "footer": { "countRows": false, "enablePagination": false, "fields": "", "reducer": ["sum"], "show": false },
+            "footer": {
+              "countRows": false,
+              "enablePagination": false,
+              "fields": "",
+              "reducer": [
+                "sum"
+              ],
+              "show": false
+            },
             "showHeader": true,
-            "sortBy": [{ "desc": true, "displayName": "Left %" }]
+            "sortBy": [
+              {
+                "desc": true,
+                "displayName": "Left %"
+              }
+            ]
           },
           "targets": [
             {
@@ -522,7 +939,18 @@ data:
             {
               "id": "organize",
               "options": {
-                "excludeByName": { "Time": true, "__name__": true, "job": true, "instance": true, "namespace": true, "pod": true, "container": true, "service": true, "endpoint": true, "Value #B": false },
+                "excludeByName": {
+                  "Time": true,
+                  "__name__": true,
+                  "job": true,
+                  "instance": true,
+                  "namespace": true,
+                  "pod": true,
+                  "container": true,
+                  "service": true,
+                  "endpoint": true,
+                  "Value #B": false
+                },
                 "indexByName": {},
                 "renameByName": {
                   "provider": "Subscription",
@@ -539,32 +967,57 @@ data:
           "type": "table"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "description": "How much cash is left on the pay-as-you-go wallet, and when each plan's period ends. DeepSeek's figure comes from OmniRoute's last good reading, so check the stale flag before trusting it.",
           "fieldConfig": {
             "defaults": {
-              "color": { "mode": "thresholds" },
+              "color": {
+                "mode": "thresholds"
+              },
               "decimals": 2,
               "unit": "currencyUSD",
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
-                  { "color": "red", "value": null },
-                  { "color": "orange", "value": 2 },
-                  { "color": "green", "value": 5 }
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 2
+                  },
+                  {
+                    "color": "green",
+                    "value": 5
+                  }
                 ]
               }
             },
             "overrides": []
           },
-          "gridPos": { "h": 10, "w": 8, "x": 16, "y": 41 },
+          "gridPos": {
+            "h": 10,
+            "w": 8,
+            "x": 16,
+            "y": 41
+          },
           "id": 14,
           "options": {
             "colorMode": "value",
             "graphMode": "area",
             "justifyMode": "auto",
             "orientation": "auto",
-            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
             "textMode": "auto",
             "wideLayout": true
           },
@@ -579,27 +1032,69 @@ data:
           "type": "stat"
         },
         {
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "description": "Exporter health. If a source stops reporting, its panels keep showing the last value, so this is the panel to read before believing a comfortable number.",
           "fieldConfig": {
             "defaults": {
-              "color": { "mode": "thresholds" },
+              "color": {
+                "mode": "thresholds"
+              },
               "mappings": [
-                { "options": { "0": { "color": "red", "index": 0, "text": "DOWN" } }, "type": "value" },
-                { "options": { "1": { "color": "green", "index": 1, "text": "OK" } }, "type": "value" }
+                {
+                  "options": {
+                    "0": {
+                      "color": "red",
+                      "index": 0,
+                      "text": "DOWN"
+                    }
+                  },
+                  "type": "value"
+                },
+                {
+                  "options": {
+                    "1": {
+                      "color": "green",
+                      "index": 1,
+                      "text": "OK"
+                    }
+                  },
+                  "type": "value"
+                }
               ],
-              "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  }
+                ]
+              }
             },
             "overrides": []
           },
-          "gridPos": { "h": 6, "w": 24, "x": 0, "y": 51 },
+          "gridPos": {
+            "h": 6,
+            "w": 24,
+            "x": 0,
+            "y": 51
+          },
           "id": 15,
           "options": {
             "colorMode": "background",
             "graphMode": "none",
             "justifyMode": "auto",
             "orientation": "horizontal",
-            "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
             "textMode": "value_and_name",
             "wideLayout": true
           },
@@ -621,9 +1116,18 @@ data:
       ],
       "refresh": "1m",
       "schemaVersion": 39,
-      "tags": ["ai", "subscriptions", "cost"],
-      "templating": { "list": [] },
-      "time": { "from": "now-7d", "to": "now" },
+      "tags": [
+        "ai",
+        "subscriptions",
+        "cost"
+      ],
+      "templating": {
+        "list": []
+      },
+      "time": {
+        "from": "now-7d",
+        "to": "now"
+      },
       "timepicker": {},
       "timezone": "browser",
       "title": "AI Subscriptions",

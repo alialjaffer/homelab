@@ -1,51 +1,47 @@
 $ErrorActionPreference = 'Continue'
 # Installs the native Windows inference stack and the GPU handover guard.
 # Run as administrator. Idempotent.
+#
+# Inference is llama.cpp's llama-server (llama-server.exe), not Ollama: the
+# Qwen4-35B-A3B reference config needs --n-cpu-moe, --cache-type-k/v, mmap
+# loading and -ot expert overrides, none of which Ollama exposes.
 
-$ErrorActionPreference = 'Continue'
-$ollamaBin = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe"
-if (-not (Test-Path $ollamaBin)) {
-    Write-Output "missing $ollamaBin — install Ollama (winget install Ollama.Ollama) first"
-    exit 1
-}
+$llamaBin = 'D:\llcpp\llama-server.exe'
+$model    = 'D:\q4dl\model.gguf'
+if (-not (Test-Path $llamaBin)) { Write-Output "missing $llamaBin"; exit 1 }
+if (-not (Test-Path $model))   { Write-Output "missing $model"; exit 1 }
 
-# Model store on a fixed path so the SYSTEM task and the user CLI agree.
-$models = 'C:\ollama\models'
-New-Item -ItemType Directory -Force -Path $models | Out-Null
 New-Item -ItemType Directory -Force -Path 'C:\gpu-guard' | Out-Null
 
-# Serve wrapper: SYSTEM tasks get no user environment, so every variable is
-# set here explicitly.
-$cmd = @"
-@echo off
-set OLLAMA_HOST=0.0.0.0:11434
-set OLLAMA_MODELS=$models
-set OLLAMA_KEEP_ALIVE=120s
-set OLLAMA_MAX_LOADED_MODELS=1
-set OLLAMA_NUM_PARALLEL=1
-set OLLAMA_FLASH_ATTENTION=1
-"$ollamaBin" serve >> C:\gpu-guard\ollama-serve.log 2>&1
-"@
-Set-Content -Path 'C:\gpu-guard\ollama-serve.cmd' -Value $cmd -Encoding ASCII
+# Serve wrapper, copied from the GitOps repo. SYSTEM tasks get no user
+# environment, so the wrapper sets everything explicitly and restarts the
+# server if it ever exits.
+Copy-Item 'C:\gpu-guard\llama-serve.cmd' 'C:\gpu-guard\llama-serve.cmd' -Force -ErrorAction SilentlyContinue
 
-# Native server, machine-wide, at boot.
+# OllamaServe is retired; leave it unregistered so it cannot take 11434 back.
 Get-ScheduledTask -TaskName OllamaServe -ErrorAction SilentlyContinue |
     Unregister-ScheduledTask -Confirm:$false
-Register-ScheduledTask -TaskName OllamaServe `
-    -Action (New-ScheduledTaskAction -Execute 'C:\gpu-guard\ollama-serve.cmd') `
+Write-Output 'OllamaServe task removed'
+
+Get-ScheduledTask -TaskName LlamaServe -ErrorAction SilentlyContinue |
+    Unregister-ScheduledTask -Confirm:$false
+Register-ScheduledTask -TaskName LlamaServe `
+    -Action (New-ScheduledTaskAction -Execute 'C:\gpu-guard\llama-serve.cmd') `
     -Trigger (New-ScheduledTaskTrigger -AtStartup) `
     -Principal (New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest) `
     -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
         -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) `
         -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable) -Force | Out-Null
-Write-Output 'OllamaServe task registered'
+Write-Output 'LlamaServe task registered'
 
 # Firewall: LAN only. The cluster reaches this host over 192.168.8.0/24.
-Get-NetFirewallRule -DisplayName 'Ollama 11434 (lan)' -ErrorAction SilentlyContinue |
-    Remove-NetFirewallRule
-New-NetFirewallRule -DisplayName 'Ollama 11434 (lan)' -Direction Inbound -Action Allow `
-    -Protocol TCP -LocalPort 11434 -RemoteAddress 192.168.8.0/24 -Profile Any | Out-Null
-Write-Output 'firewall rule "Ollama 11434 (lan)" set'
+# 20128, not 11434: tailscaled binds the tailnet address at 11434.
+foreach ($n in @('Ollama 11434 (lan)', 'Llama 20128 (lan)')) {
+    Get-NetFirewallRule -DisplayName $n -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+}
+New-NetFirewallRule -DisplayName 'Llama 20128 (lan)' -Direction Inbound -Action Allow `
+    -Protocol TCP -LocalPort 20128 -RemoteAddress 192.168.8.0/24 -Profile Any | Out-Null
+Write-Output 'firewall rule "Llama 20128 (lan)" set'
 
 # GPU handover guard.
 $guard = 'C:\gpu-guard\gpu-guard.ps1'

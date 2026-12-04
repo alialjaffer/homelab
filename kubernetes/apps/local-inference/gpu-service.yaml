@@ -1,8 +1,11 @@
 ---
-# Stable in-cluster address for the native Windows Ollama server.
+# Stable in-cluster address for the native Windows llama.cpp server.
 #
-# The server runs as the SYSTEM scheduled task "OllamaServe" and binds
-# 0.0.0.0:11434. The cluster reaches it over the LAN address, not the tailnet:
+# The server runs as the SYSTEM scheduled task "LlamaServe" (llama-server.exe)
+# and binds 0.0.0.0:20128. Port 20128 is deliberate: tailscaled already holds
+# the tailnet address at 11434, so a 0.0.0.0 bind there collides.
+#
+# The cluster reaches it over the LAN address, not the tailnet:
 # the tailnet policy grants tag:k8s -> autogroup:member only tcp:22, so pod
 # traffic to any other port on a user device is silently dropped.
 #
@@ -17,29 +20,29 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: gpu-ollama
+  name: gpu-llama
   labels:
-    app.kubernetes.io/name: gpu-ollama
+    app.kubernetes.io/name: gpu-llama
     app.kubernetes.io/part-of: local-inference
 spec:
   type: ClusterIP
   ports:
     - name: http
-      port: 11434
-      targetPort: 11434
+      port: 20128
+      targetPort: 20128
       protocol: TCP
 ---
 apiVersion: v1
 kind: Endpoints
 metadata:
-  name: gpu-ollama
+  name: gpu-llama
   labels:
-    app.kubernetes.io/name: gpu-ollama
+    app.kubernetes.io/name: gpu-llama
     app.kubernetes.io/part-of: local-inference
 subsets:
   - addresses:
       - ip: 192.168.8.177
     ports:
       - name: http
-        port: 11434
+        port: 20128
         protocol: TCP

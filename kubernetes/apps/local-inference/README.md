@@ -64,3 +64,6 @@ without a model.
   `Discord`) in the guard: they always run, which would pause inference forever.
 - WSL interop is disabled here, so WSL cannot run Windows binaries. The guard
   therefore lives on the Windows side and drives WSL, not the reverse.
+- The container carries `--restart unless-stopped`, and the guard re-checks the
+  endpoint at startup, so a Windows or WSL reboot brings inference back without
+  anyone logging in.

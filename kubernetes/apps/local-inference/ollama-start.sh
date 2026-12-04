@@ -21,6 +21,7 @@ docker rm -f ollama >/dev/null 2>&1 || true
 docker run -d \
   --name ollama \
   --gpus all \
+  --restart unless-stopped \
   -p 11434:11434 \
   -e OLLAMA_KEEP_ALIVE=120s \
   -e OLLAMA_MAX_LOADED_MODELS=1 \

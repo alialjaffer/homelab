@@ -107,6 +107,19 @@ if ($Pause)  { Set-Content -Path $manualFile -Value (Get-Date -Format o); Stop-I
 if ($Resume) { Start-Inference; exit 0 }
 
 Write-Log 'guard started'
+
+# After a reboot nothing recreates the container, so bring inference up now
+# unless a game already holds the GPU. Start-Inference is idempotent: it checks
+# the API itself and only recreates when the endpoint is dead.
+if (-not (Find-GameProcess)) {
+    $alive = $false
+    try { $alive = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 http://100.80.203.107:11434/api/version).StatusCode -eq 200 } catch { $alive = $false }
+    if (-not $alive) {
+        Write-Log 'startup: inference not serving, starting it'
+        Start-Inference
+    }
+}
+
 while ($true) {
     $game = Find-GameProcess
     $manual = Test-Path $manualFile

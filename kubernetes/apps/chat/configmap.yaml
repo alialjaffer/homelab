@@ -4,11 +4,11 @@ metadata:
   name: chat-config
   namespace: chat
 data:
-  CHAT_PROVIDER_ID: "opencode-go"
+  CHAT_PROVIDER_ID: "opencode"
   opencode.json: |
     {
       "$schema": "https://opencode.ai/config.json",
-      "model": "opencode-go/deepseek-v4.1-flash",
+      "model": "opencode/deepseek-v4.1-flash-free",
       "default_agent": "assistant",
       "share": "disabled",
       "update": "disable",

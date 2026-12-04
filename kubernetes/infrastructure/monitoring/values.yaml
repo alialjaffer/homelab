@@ -59,7 +59,6 @@ grafana:
   # The chart ignores "extraEnvFrom"; this is the supported key.
   envFromSecrets:
     - name: grafana-github-token
-    - name: grafana-remediator-token
     - name: grafana-umami-db
 
   plugins:
@@ -215,21 +214,19 @@ grafana:
       apiVersion: 1
       contactPoints:
         - orgId: 1
-          name: Remediator
+          name: Homelab
           receivers:
-            - uid: remediator-webhook-01
+            - uid: homelab-webhook-01
               type: webhook
               settings:
-                url: http://remediator.remediator.svc.cluster.local/grafana
+                url: http://alertmanager.monitoring.svc.cluster.local:9093/api/v2/alerts
                 httpMethod: POST
-                authorization_scheme: Bearer
-                authorization_credentials: "${REMEDIATOR_TOKEN}"
               disableResolveMessage: true
     policies.yaml:
       apiVersion: 1
       policies:
         - orgId: 1
-          receiver: Remediator
+          receiver: Homelab
           group_by:
             - grafana_folder
             - alertname

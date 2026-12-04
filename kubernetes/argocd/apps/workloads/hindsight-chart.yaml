@@ -50,12 +50,15 @@ spec:
             HINDSIGHT_API_LLM_MAX_CONCURRENT: "4"
             # The in-process worker fanned out all 10 slots when a restart
             # recovered stale refresh_mental_model tasks, and the api container
-            # was OOMKilled at the 3Gi limit within ~36s on every boot. 4 slots
-            # (2 reserved for consolidation, 2 shared) bounds peak memory
+            # was OOMKilled at the 3Gi limit within ~36s on every boot. 2 slots
+            # (1 reserved for consolidation, 1 shared) bounds peak memory
             # without touching the limit: the limit is deliberate, the fan-out
-            # was not. Raise this only with a fresh peak_rss_mb reading.
-            HINDSIGHT_API_WORKER_MAX_SLOTS: "4"
-            HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT: "2"
+            # was not. Measured: 4 slots peaked at 2848MiB against a 3072MiB
+            # limit, only 224MiB of headroom, so 4 is not safe either. Re-measure
+            # cgroup memory.peak before raising this.
+            HINDSIGHT_API_WORKER_MAX_SLOTS: "2"
+            HINDSIGHT_API_WORKER_CONSOLIDATION_RESERVED_SLOTS: "1"
+            HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT: "1"
             # A failed attempt is almost always a 502 from "all free OpenCode
             # models failed" or a 300s wall-clock timeout, so the 3 retries
             # bought nothing and multiplied the LLM work per task.

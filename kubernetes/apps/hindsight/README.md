@@ -34,14 +34,19 @@ memory store for the agent workstations and their CLIs. They all write to one me
 - Vision support is mixed across the free set (`beam-free` is text-only), so
   `HINDSIGHT_API_LLM_VISION=false` refuses image attachments rather than risking
   a text-only model.
-- Worker fan-out is capped in the chart at `HINDSIGHT_API_WORKER_MAX_SLOTS=4`
-  (2 reserved for consolidation, 2 shared) and
-  `HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT=2`. The default 10
+- Worker fan-out is capped in the chart at `HINDSIGHT_API_WORKER_MAX_SLOTS=2`
+  (1 reserved for consolidation, 1 shared) and
+  `HINDSIGHT_API_MENTAL_MODEL_REFRESH_LLM_MAX_CONCURRENT=1`. The default 10
   slots let a restart's recovered `refresh_mental_model` backlog run ten
   concurrent predicts and OOM-kill the `api` container at its 3Gi limit about
   36s after boot, on a loop. The limit is deliberate; the fan-out was the bug.
-  If you raise the slots, read `peak_rss_mb` from the `[WORKER_STATS]` log line
-  first, not the request value.
+  Measured headroom, which is why 2 and not 4: at 4 slots the cgroup
+  `memory.peak` reached 2848MiB against the 3072MiB limit, 224MiB clear, and a
+  restart storm would eat that. At 2 slots it stays well below. Re-read
+  `memory.peak` in the pod's cgroup before raising either value; the
+  `peak_rss_mb` in the `[WORKER_STATS]` line counts only the Python process,
+  not the ~700MiB of local embedding/reranker models loaded alongside it, so it
+  understates the container total.
 - `HINDSIGHT_API_WORKER_MAX_RETRIES=1`, not the default 3: a failed
   `refresh_mental_model` is nearly always a 502 (`all free OpenCode models
   failed`) or a 300s wall-clock timeout, both of which the retries reproduce

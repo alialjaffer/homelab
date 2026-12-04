@@ -4,12 +4,14 @@
 # removed so the GPU returns to Windows entirely. After the GPU has been
 # game-free for a few minutes, Ollama comes back automatically.
 #
-# Design note: this machine runs inference inside WSL, and Windows' nvidia-smi
-# cannot attribute WSL VRAM to a process, while this driver exposes no per-
-# process GPU counters. So the guard keys on game/launcher processes plus an
-# explicit manual switch. It deliberately does NOT pause on VRAM or utilisation
-# readings: inference's own ~10 GB would be misread as foreign use and the guard
-# would stop inference in a loop.
+# Design note: inference now runs natively on Windows (scheduled task
+# "OllamaServe"), so pause/resume is a plain service stop/start -- no WSL, no
+# Docker, no container recreation.
+#
+# The guard keys on game/launcher processes plus an explicit manual switch. It
+# deliberately does NOT pause on VRAM or utilisation readings: inference's own
+# ~10 GB would be misread as foreign use and the guard would stop inference in a
+# loop.
 #
 # Run at boot as SYSTEM (installed by gpu-guard-install.ps1).
 # Manual control:
@@ -29,7 +31,8 @@ param(
 )
 
 $ErrorActionPreference = 'SilentlyContinue'
-$wslDistro = 'Ubuntu'
+$ollamaHost = 'http://192.168.8.177:11434'   # native server, bound 0.0.0.0
+$serveTask  = 'OllamaServe'
 $guardDir  = Join-Path $env:ProgramData 'gpu-guard'
 $logFile   = Join-Path $guardDir 'gpu-guard.log'
 $stateFile = Join-Path $guardDir 'paused'
@@ -65,22 +68,31 @@ function Get-GpuInfo {
     return [pscustomobject]@{ UsedMb = [double]$f[0].Trim(); TotalMb = [double]$f[1].Trim(); Util = [double]$f[2].Trim() }
 }
 
-function Invoke-Wsl($cmd) {
-    & wsl.exe -d $wslDistro -u root -- bash -lc $cmd 2>&1 | Out-Null
+function Test-Inference {
+    try {
+        (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$ollamaHost/api/version").Content | Out-Null
+        return $true
+    } catch { return $false }
 }
 
 function Stop-Inference($reason) {
-    Invoke-Wsl 'docker stop ollama >/dev/null 2>&1; docker rm -f ollama >/dev/null 2>&1; pkill -f "ollama serve" >/dev/null 2>&1; true'
+    # Stop the task, then make sure no orphaned server holds VRAM.
+    Stop-ScheduledTask -TaskName $serveTask -ErrorAction SilentlyContinue
+    Get-Process ollama -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     Set-Content -Path $stateFile -Value (Get-Date -Format o)
     Write-Log "inference paused ($reason) - GPU released to Windows"
 }
 
 function Start-Inference {
-    # Recreate rather than `docker start`: a restarted container loses its
-    # published port on this Docker setup, leaving a healthy-looking dead API.
-    Invoke-Wsl 'bash /mnt/c/gpu-guard/ollama-start.sh'
-    Remove-Item -Path $stateFile -Force
-    Remove-Item -Path $manualFile -Force
+    if (-not (Test-Inference)) {
+        Start-ScheduledTask -TaskName $serveTask -ErrorAction SilentlyContinue
+        for ($i = 0; $i -lt 20; $i++) {
+            Start-Sleep -Seconds 2
+            if (Test-Inference) { break }
+        }
+    }
+    Remove-Item -Path $stateFile -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path $manualFile -Force -ErrorAction SilentlyContinue
     $script:quietSince = Get-Date
     Write-Log 'inference resumed'
 }
@@ -90,14 +102,14 @@ $script:quietSince = $null
 if ($Status) {
     $gpu = Get-GpuInfo
     $api = 'unreachable'
-    try { $api = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 http://100.80.203.107:11434/api/version).Content } catch { $api = 'unreachable' }
+    try { $api = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 "$ollamaHost/api/version").Content } catch { $api = 'unreachable' }
     [pscustomobject]@{
         Paused       = (Test-Path $stateFile)
         ManualPause  = (Test-Path $manualFile)
         GameProcess  = (Find-GameProcess)
         GpuUsedMb    = $gpu.UsedMb
         GpuUtilPct   = $gpu.Util
-        Container    = (& wsl.exe -d $wslDistro -u root -- docker ps -a --filter name=ollama --format '{{.State}}' 2>$null)
+        ServiceTask  = (Get-ScheduledTask -TaskName $serveTask -ErrorAction SilentlyContinue).State
         ApiVersion   = $api
     } | Format-List
     exit 0
@@ -108,13 +120,11 @@ if ($Resume) { Start-Inference; exit 0 }
 
 Write-Log 'guard started'
 
-# After a reboot nothing recreates the container, so bring inference up now
-# unless a game already holds the GPU. Start-Inference is idempotent: it checks
-# the API itself and only recreates when the endpoint is dead.
+# OllamaServe is an AtStartup task, so the server normally comes back by
+# itself. Start-Inference only acts when the endpoint is actually dead, which
+# also covers a task that failed to start.
 if (-not (Find-GameProcess)) {
-    $alive = $false
-    try { $alive = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 http://100.80.203.107:11434/api/version).StatusCode -eq 200 } catch { $alive = $false }
-    if (-not $alive) {
+    if (-not (Test-Inference)) {
         Write-Log 'startup: inference not serving, starting it'
         Start-Inference
     }

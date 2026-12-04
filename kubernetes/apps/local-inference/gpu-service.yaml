@@ -1,0 +1,27 @@
+---
+# Stable in-cluster address for the native Windows Ollama server.
+#
+# The server runs as the SYSTEM scheduled task "OllamaServe" and binds
+# 0.0.0.0:11434. The cluster reaches it over the LAN address, not the tailnet:
+# the tailnet policy grants tag:k8s -> autogroup:member only tcp:22, so pod
+# traffic to any other port on a user device is silently dropped.
+#
+# Pods cannot resolve the Windows hostname (the cluster resolver only knows
+# cluster.local), so the address is pinned here. If the router hands the
+# desktop a new lease, change it in this one place:
+#   kubectl -n local-inference get endpointslices -l kubernetes.io/service-name=gpu-ollama
+apiVersion: v1
+kind: Service
+metadata:
+  name: gpu-ollama
+  labels:
+    app.kubernetes.io/name: gpu-ollama
+    app.kubernetes.io/part-of: local-inference
+spec:
+  type: ExternalName
+  externalName: 192.168.8.177
+  ports:
+    - name: http
+      port: 11434
+      targetPort: 11434
+      protocol: TCP

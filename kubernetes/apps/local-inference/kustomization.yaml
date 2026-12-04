@@ -4,4 +4,6 @@ kind: Kustomization
 namespace: local-inference
 resources:
   - namespace.yaml
-  - externalname.yaml
+  - gpu-service.yaml
+generatorOptions:
+  disableNameSuffixHash: true

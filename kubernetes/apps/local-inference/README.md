@@ -86,9 +86,12 @@ kubectl run curlchk --rm -i --restart=Never --image=curlimages/curl:latest -- \
 
 | Consumer | Config |
 |---|---|
-| Hindsight | `HINDSIGHT_API_LLM_MODEL=memory-maintenance` → combo `local/qwen4-35b-a3b` first |
 | OmniRoute combos | `memory-maintenance`, `fast-coding`, `ali-subscriptions` reference `local/qwen4-35b-a3b` |
 
-Hindsight runs `STRICT_SCHEMA_RETAIN=true`; the model satisfies a `strict: true`
-JSON schema on this server. It also emits `reasoning_content` alongside the
-JSON body, which Hindsight ignores — the `content` field stays valid JSON.
+Hindsight was retired on 2026-12-05 (see `kubernetes/gitops/hindsight/README.md`), so the
+`memory-maintenance` combo now runs on free models only. It is kept because OmniRoute
+still references it, not because Hindsight consumes it.
+
+While Hindsight was a consumer it ran `STRICT_SCHEMA_RETAIN=true`; the model satisfies a
+`strict: true` JSON schema on this server and also emits `reasoning_content` alongside the
+JSON body, which Hindsight ignored — the `content` field stayed valid JSON.

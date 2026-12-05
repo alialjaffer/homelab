@@ -54,9 +54,9 @@ image is back in a registry that keeps it.
 * Do not pipe `oc-cli --version` into `grep`: the early pipe close SIGPIPEs
   the CLI, so the version check silently always fails. Use a `case` match.
 
-* Hindsight does not call the bridge directly; it talks to OmniRoute, which
-  routes to the bridge, so memory maintenance keeps working while the GPU is
-  paused for gaming.
+* Hindsight used to reach the bridge through OmniRoute rather than directly, so memory
+  maintenance kept working while the GPU was paused for gaming. Hindsight was retired on
+  2026-12-05; the bridge stays because OpenCode-lane combos still route through it.
 
 ## Why this namespace is not under kubernetes/apps
 

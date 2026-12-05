@@ -1,15 +1,48 @@
-# hindsight
+# hindsight (RETIRED)
 
-[Hindsight](https://github.com/vectorize-io/hindsight) (Vectorize, MIT) is the shared long-term
-memory store for the agent workstations and their CLIs. They all write to one memory bank.
+**Status: retired 2026-12-05. Nothing here is deployed by ArgoCD and nothing runs.**
 
-## Shape
+Hindsight was dropped as a net negative on this cluster. Measured before removal:
+recall on the 11.5K-unit `ali` bank took 125-134 s per query and returned irrelevant
+hits; stale facts were served with no invalidation mechanism; and it spent 4.35M input
+tokens over two days across 535 LLM calls to keep 244 mental models fresh, competing
+with agentic coding for the single RTX 4070 Ti SUPER. The tokens were free; the GPU was not.
 
-- This directory is auto-onboarded by the `workloads` ApplicationSet as the `hindsight` Application.
-  It holds the namespace, the CNPG cluster, the secrets, the network policy and the tailnet route.
-- The Helm chart is a separate Application, `kubernetes/argocd/apps/workloads/hindsight-chart.yaml`
-  (`oci://ghcr.io/vectorize-io/charts/hindsight`, pinned to 1.3.0). It renders one API Deployment
-  and Service `hindsight-api:8888`, plus the control-plane UI `hindsight-control-plane:3000`.
+## How it was retired
+
+- Removed from the `workloads` ApplicationSet path (moved from `kubernetes/apps/hindsight`
+  to here), and the `hindsight-chart` Helm Application was deleted from
+  `kubernetes/argocd/apps/workloads/`. Both Applications are gone, so nothing re-creates the namespace.
+- The namespace was deleted. The CNPG volume is on the `longhorn` StorageClass, whose
+  reclaim policy is `Retain`, so PV `pvc-6347eb2d-020d-48b7-8a43-2a63d97f2866` (10Gi)
+  still holds the database. Delete that PV to reclaim the space.
+- Data copies that survive: the daily `memory-store-sync` export to
+  `git@github.com:Azm-Tech/azm-sre-memory-store.git` (last success 2026-12-05 03:00 UTC),
+  and whatever CNPG WAL/backups reached R2. Note the nightly `ScheduledBackup` had not
+  succeeded since 2026-11-30, so treat WAL as stale and the git export as the real copy.
+
+## Restoring
+
+The manifests here are the full, working set: namespace, CNPG cluster, sealed secrets,
+network policy, tailnet ingress, object store and the sync CronJob. To bring it back:
+
+1. `kubectl create namespace hindsight`
+2. Recreate PVC `hindsight-db-1` (10Gi, `longhorn`) so it rebinds to the retained PV; if the
+   PV is `Released`, drop its `spec.claimRef` first.
+3. `kubectl apply -k kubernetes/gitops/hindsight`
+4. Re-add the Helm Application from git history:
+   `git show <commit>:kubernetes/argocd/apps/workloads/hindsight-chart.yaml`
+5. Import the memories from the `azm-sre-memory-store` git export.
+
+## What it was
+
+[Hindsight](https://github.com/vectorize-io/hindsight) (Vectorize, MIT), a shared long-term
+memory store for the agent workstations and their CLIs writing to one memory bank:
+namespace, CNPG cluster, secrets, network policy and tailnet route here, plus the Helm
+chart (`ghcr.io/vectorize-io/charts/hindsight`, pinned to 1.3.0) rendering API
+`hindsight-api:8888` and control-plane UI `hindsight-control-plane:3000`.
+
+`kustomization.yaml` is kept so the directory still renders as a set.
   The API runs the background worker in-process. The dedicated worker StatefulSet is off.
 - `cnpg-cluster.yaml` is a single-instance `hindsight-db` on Longhorn. Hindsight connects to
   `hindsight-db-rw` as the `hindsight` owner. The `vector` extension is created at bootstrap.

@@ -23,8 +23,23 @@ runs the model faster with no CPU offload at all.
 Scripts live in this directory and are deployed to `C:\gpu-guard\`:
 
 - `llama-serve.cmd` — the serve wrapper; sets every flag and restarts on exit
+- `qwen4-chat-template.jinja` — the model's chat template, tolerant of any `reasoning_effort` value
 - `gpu-guard-install.ps1` — registers both tasks and the firewall rule (idempotent, run as admin)
 - `gpu-guard.ps1` — the handover guard (`-Status`, `-Pause`, `-Resume`)
+
+## Reasoning effort is accepted, never fatal
+
+The model's own chat template only knew `low`, `high`, `xhigh`, `off` and
+raised a Jinja exception for anything else — HTTP 500 for `default`/`off`
+combinations, HTTP 400 for `minimal`, `medium`, `max`. Any agent client that
+always sends `reasoning_effort` (OpenBot, Codex-style harnesses, OpenAI SDK
+wrappers) lost whole turns to that.
+
+`qwen4-chat-template.jinja` is the model template with one block replaced: all
+synonyms map onto the four real levels (`none`/`off` → off, `minimal` → low,
+`medium`/`default` → high, `max`/`ultra` → xhigh), an unknown value falls back
+to `off`, and an omitted value means `off`. Kept in sync with `--reasoning off`,
+which still outranks any client-sent effort.
 
 ## Port 20128, not 11434
 

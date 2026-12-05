@@ -10,6 +10,17 @@ rem empty `content`. Callers that cap max_tokens (Hindsight, coding lanes) then
 rem get nothing. Verified: with these flags a 300-token request returns code in
 rem `content` and a strict JSON schema still passes.
 rem
+rem --chat-template-file qwen4-chat-template.jinja: the model's own template
+rem raised a Jinja exception for any reasoning_effort outside low/high/xhigh/off,
+rem which reached callers as HTTP 500 or a bare 400 and killed whole turns. Any
+rem client that always sends reasoning_effort (OpenBot, Codex-style agents,
+rem OpenAI SDK wrappers) therefore failed against this server. The local copy
+rem maps every known synonym to the four real levels and defaults to 'off', so
+rem an effort value can never break a request and omission never turns thinking
+rem on. Verified: 12 effort values, and no effort at all, all HTTP 200 with a
+rem non-empty `content`. The GPU box keeps its copy at
+rem C:\gpu-guard\qwen4-chat-template.jinja; update it together with this file.
+rem
 rem Port 20128, not 11434: tailscaled already listens on the tailnet address at
 rem 11434 (tailscale serve -> 127.0.0.1:11434) and a 0.0.0.0 bind collides.
 rem
@@ -45,6 +56,7 @@ set LOG=D:\llcpp\serve.log
   --cache-type-k f16 --cache-type-v f16 ^
   --load-mode mmap --lazy-mode on --cache-ram 2048 ^
   --jinja --no-warmup --reasoning off --reasoning-budget 0 ^
+  --chat-template-file C:\gpu-guard\qwen4-chat-template.jinja ^
   --temp 1.0 --top-p 0.95 --top-k 20 ^
   >> "%LOG%" 2>&1
 timeout /t 5 /nobreak >nul

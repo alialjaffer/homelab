@@ -12,6 +12,21 @@ rem `content` and a strict JSON schema still passes.
 rem
 rem Port 20128, not 11434: tailscaled already listens on the tailnet address at
 rem 11434 (tailscale serve -> 127.0.0.1:11434) and a 0.0.0.0 bind collides.
+rem
+rem Why these flags (measured, RTX 4070 Ti SUPER 16 GB / 32 GB RAM / Ryzen 7800X3D):
+rem  -c 65536  : same serve cost as 32768 within ~4% (4126 vs 4179 prefill tok/s),
+rem               and agents send whole files, so headroom beats the trim.
+rem  -ub 1024   : +10% prefill (5223 vs 4749 tok/s), decode unchanged (118.8).
+rem               -ub 2048 is worse (3276); -ub 256 is worse (3432).
+rem  no mlock   : mmap+mlock gives +4% decode but leaves 0.1 GB RAM free and
+rem               kills gaming headroom. Not worth it.
+rem  cache-ram  : stays 2048. 4096 with -c 65536 exceeds 32 GB RAM and the
+rem               server dies silently right after 'model loaded'.
+rem
+rem The big win is NOT a flag: llama-server already reuses the prompt prefix
+rem across turns. A 26K-token agent turn drops from 5.49 s cold to 1.32 s on
+rem repeat (25290/26316 tokens cached). Clients must keep stable prefixes and
+rem must not pass cache_prompt=false. --cache-reuse adds nothing on top.
 
 set LLAMA=D:\llcpp\llama-server.exe
 set MODEL=D:\q4dl\model.gguf
@@ -21,7 +36,7 @@ set LOG=D:\llcpp\serve.log
 "%LLAMA%" -m "%MODEL%" ^
   --alias qwen4-35b-a3b ^
   --host 0.0.0.0 --port 20128 ^
-  -ngl 99 -c 32768 -fa on -np 1 -t 16 -b 2048 -ub 512 ^
+  -ngl 99 -c 65536 -fa on -np 1 -t 16 -b 2048 -ub 1024 ^
   --cache-type-k f16 --cache-type-v f16 ^
   --load-mode mmap --lazy-mode on --cache-ram 2048 ^
   --jinja --no-warmup --reasoning off --reasoning-budget 0 ^

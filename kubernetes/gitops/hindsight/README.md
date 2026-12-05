@@ -16,10 +16,16 @@ with agentic coding for the single RTX 4070 Ti SUPER. The tokens were free; the 
 - The namespace was deleted. The CNPG volume is on the `longhorn` StorageClass, whose
   reclaim policy is `Retain`, so PV `pvc-6347eb2d-020d-48b7-8a43-2a63d97f2866` (10Gi)
   still holds the database. Delete that PV to reclaim the space.
-- Data copies that survive: the daily `memory-store-sync` export to
-  `git@github.com:Azm-Tech/azm-sre-memory-store.git` (last success 2026-12-05 03:00 UTC),
-  and whatever CNPG WAL/backups reached R2. Note the nightly `ScheduledBackup` had not
-  succeeded since 2026-11-30, so treat WAL as stale and the git export as the real copy.
+- Data copies that survive: the retained CNPG volume below is the full database
+  (56 banks, 11,507 memory units, 8,609 entities, 255 mental models, 223 MB).
+  CNPG WAL/backups in R2 are stale - the nightly `ScheduledBackup` had not succeeded
+  since 2026-11-30 - so do not count on them.
+
+**Do not mistake `memory-store-sync` for a backup.** It runs one way, git -> Hindsight:
+`memory-store-sync.py` reads `*.md` from `git@github.com:Azm-Tech/azm-sre-memory-store.git`,
+POSTs the changed files to `/memories`, and DELETEs documents no longer in the repo. That
+repo is a curated subset that was imported into Hindsight; it does not contain the 11.5K
+units. Its last successful run was 2026-12-05 03:00 UTC.
 
 ## Restoring
 
@@ -32,7 +38,7 @@ network policy, tailnet ingress, object store and the sync CronJob. To bring it 
 3. `kubectl apply -k kubernetes/gitops/hindsight`
 4. Re-add the Helm Application from git history:
    `git show <commit>:kubernetes/argocd/apps/workloads/hindsight-chart.yaml`
-5. Import the memories from the `azm-sre-memory-store` git export.
+5. Import the curated `azm-sre-memory-store` git repo with the `memory-store-sync` CronJob.
 
 ## What it was
 

@@ -49,13 +49,18 @@ if (Test-Path $guard) {
     Copy-Item $guard "$env:ProgramData\gpu-guard\gpu-guard.ps1" -Force -ErrorAction SilentlyContinue
     Get-ScheduledTask -TaskName GpuGuard -ErrorAction SilentlyContinue |
         Unregister-ScheduledTask -Confirm:$false
+    # -AtLogOn as well as -AtStartup: the guard is a long-running loop, and a
+    # re-registration while it is already running leaves it stopped until the
+    # next boot. The extra trigger plus the explicit start below means it is
+    # always live after this script runs.
     Register-ScheduledTask -TaskName GpuGuard `
         -Action (New-ScheduledTaskAction -Execute 'powershell.exe' `
             -Argument '-NoProfile -ExecutionPolicy Bypass -File C:\gpu-guard\gpu-guard.ps1') `
-        -Trigger (New-ScheduledTaskTrigger -AtStartup) `
+        -Trigger @((New-ScheduledTaskTrigger -AtStartup), (New-ScheduledTaskTrigger -AtLogOn)) `
         -Principal (New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest) `
         -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
             -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 1) `
             -ExecutionTimeLimit ([TimeSpan]::Zero) -StartWhenAvailable) -Force | Out-Null
-    Write-Output 'GpuGuard task registered'
+    Start-ScheduledTask -TaskName GpuGuard -ErrorAction SilentlyContinue
+    Write-Output 'GpuGuard task registered and started'
 }

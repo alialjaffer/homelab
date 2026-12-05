@@ -7,3 +7,5 @@ resources:
   - gpu-service.yaml
 generatorOptions:
   disableNameSuffixHash: true
+# Powershell scripts and the serve wrapper are source-of-truth copies of what is
+# deployed to C:\gpu-guard\ on the Windows host; they are not cluster objects.

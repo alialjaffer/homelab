@@ -1,30 +1,55 @@
 # Local inference on the desktop GPU (native Windows)
 
-Hindsight runs on a local model served by Ollama on the Windows desktop
-(RTX 4070 Ti SUPER, 16 GB). No paid API, no quota, no cost per token.
-The GPU returns to Windows automatically the moment a game starts.
+Hindsight and OmniRoute's `local/` lane run on a local model served by
+llama.cpp on the Windows desktop (RTX 4070 Ti SUPER, 16 GB). No paid API, no
+quota, no cost per token. The GPU returns to Windows automatically the moment
+a game starts.
+
+Ollama is deliberately **not** used. The Qwen4-35B-A3B reference config needs
+`--n-cpu-moe`, `--cache-type-k/v`, mmap/lazy loading and `-ot` expert
+overrides, none of which Ollama exposes. `llama-server.exe` from the same GPU
+runs the model faster with no CPU offload at all.
 
 ## Layout
 
 | Piece | Where | Purpose |
 |---|---|---|
-| `OllamaServe` scheduled task | Windows `SYSTEM`, at startup | Native Ollama server, `0.0.0.0:11434` |
-| `GpuGuard` scheduled task | Windows `SYSTEM`, at startup | Stops inference during games, resumes after |
-| Firewall rule `Ollama 11434 (lan)` | Windows | Allows the LAN only (`192.168.8.0/24`) |
-| Service `gpu-ollama` | ns `local-inference` | Stable in-cluster name for the GPU box |
-| OmniRoute provider node `wsl-gpu-ollama` | ns `omniroute` | Routes `local/qwen2.5-coder:14b` to the GPU |
+| `LlamaServe` scheduled task | Windows `SYSTEM`, at startup | `llama-server.exe`, `0.0.0.0:20128` |
+| `GpuGuard` scheduled task | Windows `SYSTEM`, startup + logon | Stops inference during games, resumes after |
+| Firewall rule `Llama 20128 (lan)` | Windows | Allows the LAN only (`192.168.8.0/24`) |
+| Service `gpu-llama` | ns `local-inference` | Stable in-cluster name for the GPU box |
+| OmniRoute provider node `win-gpu` | ns `omniroute` | Routes `local/qwen4-35b-a3b` to the GPU |
 
 Scripts live in this directory and are deployed to `C:\gpu-guard\`:
 
-- `gpu-guard-install.ps1` — registers both scheduled tasks and the firewall rule (idempotent, run as admin)
+- `llama-serve.cmd` — the serve wrapper; sets every flag and restarts on exit
+- `gpu-guard-install.ps1` — registers both tasks and the firewall rule (idempotent, run as admin)
 - `gpu-guard.ps1` — the handover guard (`-Status`, `-Pause`, `-Resume`)
+
+## Port 20128, not 11434
+
+`tailscaled` binds the tailnet address at 11434 (`tailscale serve` forwards it
+to `127.0.0.1:11434`), so a `0.0.0.0:11434` bind collides and the server
+refuses to start. 20128 is free and is what the Service and OmniRoute use.
 
 ## Model
 
-`qwen2.5-coder:14b` — 9.0 GB, fits entirely in VRAM.
+`Qwen4-35B-A3B-Uncensored-AD-IQ2_XXS` — 21.6 GB on disk, 12.4 GB VRAM loaded.
 
-Measured on the native server: **66 tok/s** decode, ~2,175 tok/s prefill,
-10.5 GB VRAM while loaded, 1,248 MiB idle baseline.
+Measured on this host (32K context, `-ngl 99`, f16 KV cache, no CPU offload):
+
+| Metric | Value |
+|---|---|
+| decode | 117 tok/s |
+| prefill | 4,516 tok/s |
+| cold load | 12.3 s |
+| VRAM loaded | 12.4 GB |
+| RAM (mmap) | ~9.9 GB |
+| idle baseline | ~800 MiB |
+
+`--n-cpu-moe 8` (the reference card's trick) drops decode to 73 tok/s and
+prefill to 1,074 tok/s — it is slower here because the whole model already
+fits in VRAM. Do not add it.
 
 ## Operating
 
@@ -38,45 +63,17 @@ Get-Content C:\ProgramData\gpu-guard\gpu-guard.log -Tail 20
 
 ```bash
 # from the cluster
-kubectl -n hindsight exec deploy/hindsight-api -- \
-  curl -s http://gpu-ollama.local-inference.svc.cluster.local:11434/api/version
+kubectl run curlchk --rm -i --restart=Never --image=curlimages/curl:latest -- \
+  curl -s http://gpu-llama.local-inference.svc.cluster.local:20128/v1/models
 ```
 
-## Why these choices
+## Consumers
 
-**Native Windows, not WSL.** The WSL setup worked, but inference competed with
-gaming through an extra layer and needed a container recreated on every start.
-Native is simpler, faster (66 tok/s vs 67 tok/s over the same GPU) and the
-server survives logoff because it is a `SYSTEM` task, not a user login item.
+| Consumer | Config |
+|---|---|
+| Hindsight | `HINDSIGHT_API_LLM_MODEL=memory-maintenance` → combo `local/qwen4-35b-a3b` first |
+| OmniRoute combos | `memory-maintenance`, `fast-coding`, `ali-subscriptions` reference `local/qwen4-35b-a3b` |
 
-**The port is reached over the LAN, not the tailnet.** The tailnet policy in
-`kubernetes/infrastructure/tailscale-operator/policy.hujson` grants
-`tag:k8s -> autogroup:member` only `tcp:22`. Pod traffic to port 11434 on a user
-device is silently dropped, which looks exactly like a firewall block: TCP
-connect times out while SSH on 22 works. Either the LAN path (used here) or a
-policy grant for the port is required; do not chase Windows Firewall for this.
-
-**The guard keys on game processes, never on VRAM.** Windows `nvidia-smi`
-cannot attribute VRAM to a process, and this driver exposes no per-process GPU
-counters. A VRAM rule reads inference's own ~10 GB as foreign use and pauses
-inference in a loop — that bug was hit and removed. Known gaming processes
-(`steam`, `epicgameslauncher`, `battle.net`, …), an explicit manual switch, and a
-6 h watchdog drive it instead.
-
-**One address, one place.** Pods cannot resolve the Windows hostname (the
-cluster resolver only knows `cluster.local`), so `gpu-service.yaml` pins the LAN
-address. If the router re-leases the desktop, change it there and let ArgoCD
-apply.
-
-## Gotchas
-
-- A `SYSTEM` task gets no user environment: `OLLAMA_HOST`, `OLLAMA_MODELS` and
-  friends must be set in `C:\gpu-guard\ollama-serve.cmd`, not in the user profile.
-- The model store is `C:\ollama\models`, shared by the task and the CLI. A
-  model pulled as the user into `%USERPROFILE%\.ollama` is invisible to the
-  service.
-- OmniRoute keeps a circuit breaker per provider. After the backend is down for
-  a while it returns `503 provider_circuit_open` with `retry_after`; reset it
-  with `POST /api/resilience/reset` instead of waiting.
-- The guard's quiet window is 300 s by default, so inference returns about five
-  minutes after the last game exits, not instantly.
+Hindsight runs `STRICT_SCHEMA_RETAIN=true`; the model satisfies a `strict: true`
+JSON schema on this server. It also emits `reasoning_content` alongside the
+JSON body, which Hindsight ignores — the `content` field stays valid JSON.

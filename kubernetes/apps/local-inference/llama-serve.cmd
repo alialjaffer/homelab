@@ -14,13 +14,18 @@ rem Port 20128, not 11434: tailscaled already listens on the tailnet address at
 rem 11434 (tailscale serve -> 127.0.0.1:11434) and a 0.0.0.0 bind collides.
 rem
 rem Why these flags (measured, RTX 4070 Ti SUPER 16 GB / 32 GB RAM / Ryzen 7800X3D):
-rem  -c 65536  : same serve cost as 32768 within ~4% (4126 vs 4179 prefill tok/s),
-rem               and agents send whole files, so headroom beats the trim.
+rem  -c 131072 : 128K. Measured free vs 64K: decode 99.3 vs 99.6, prefill 4447 vs
+rem               4417 tok/s, at 15.1 GB VRAM instead of 13.3. KV costs 64 MiB per
+rem               1K tokens and lands in VRAM (all layers are on the GPU), so free
+rem               system RAM cannot hold it. 192K is the cliff: the model spills out
+rem               of VRAM and prefill drops to 156 tok/s, decode to 42.8.
+rem               Verified: a 127360-token prompt with a needle at 60% returned it
+rem               exactly at 4946 tok/s prefill, 15.2 GB VRAM.
 rem  -ub 1024   : +10% prefill (5223 vs 4749 tok/s), decode unchanged (118.8).
 rem               -ub 2048 is worse (3276); -ub 256 is worse (3432).
 rem  no mlock   : mmap+mlock gives +4% decode but leaves 0.1 GB RAM free and
 rem               kills gaming headroom. Not worth it.
-rem  cache-ram  : stays 2048. 4096 with -c 65536 exceeds 32 GB RAM and the
+rem  cache-ram  : stays 2048. 4096 with a large context exceeds 32 GB RAM and the
 rem               server dies silently right after 'model loaded'.
 rem
 rem The big win is NOT a flag: llama-server already reuses the prompt prefix
@@ -36,7 +41,7 @@ set LOG=D:\llcpp\serve.log
 "%LLAMA%" -m "%MODEL%" ^
   --alias qwen4-35b-a3b ^
   --host 0.0.0.0 --port 20128 ^
-  -ngl 99 -c 65536 -fa on -np 1 -t 16 -b 2048 -ub 1024 ^
+  -ngl 99 -c 131072 -fa on -np 1 -t 16 -b 2048 -ub 1024 ^
   --cache-type-k f16 --cache-type-v f16 ^
   --load-mode mmap --lazy-mode on --cache-ram 2048 ^
   --jinja --no-warmup --reasoning off --reasoning-budget 0 ^

@@ -515,8 +515,8 @@ spec:
         protocol: TCP
   - toEndpoints:
     - matchLabels:
-        app.kubernetes.io/name: thanos
-        app.kubernetes.io/component: query
+        "k8s:io.kubernetes.pod.namespace": monitoring
+        app.kubernetes.io/name: prometheus
     toPorts:
     - ports:
       - port: "9090"

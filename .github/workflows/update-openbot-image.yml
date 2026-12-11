@@ -1,0 +1,188 @@
+name: Update OpenBot image
+
+# Every 12 hours, check nightly-labs/openbot for a newer release than the
+# version pinned in kubernetes/apps/openbot. When one exists: verify the
+# upstream compose/seccomp files are unchanged, mirror the new image into
+# Harbor, pin the new tag+digest in both StatefulSets, and commit as the
+# update-manifests-homelab bot (which also triggers the hard-refresh
+# workflow for the openbot Argo CD Application). No commit when the pinned
+# version is already the latest release.
+#
+# Runs on arc-runner-homelab because the mirror push has to reach Harbor on
+# the LAN, like the mirror job in build-runner-image.yml. Harbor credentials
+# are the existing HARBOR_USERNAME/HARBOR_PASSWORD repo secrets.
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: openbot-image-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: arc-runner-homelab
+    timeout-minutes: 180
+    steps:
+      - name: Mint app token
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.HOMELAB_APP_ID }}
+          private-key: ${{ secrets.HOMELAB_APP_PRIVATE_KEY }}
+          owner: aliAljaffer
+          repositories: homelab
+
+      - uses: actions/checkout@v5
+        with:
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+
+      - name: Resolve latest OpenBot release
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current_ref=$(grep -oE 'harbor\.alialjaffer\.com/mirror/openbot:[^[:space:]"]+' \
+            kubernetes/apps/openbot/statefulset.yaml | head -1)
+          # Strip @sha256:... first: the last colon in the ref belongs to
+          # the digest, not the tag.
+          current_tag=${current_ref%%@*}
+          current_tag=${current_tag##*:}
+          latest_tag=$(curl -fsSL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/nightly-labs/openbot/releases/latest \
+            | jq -r .tag_name)
+          echo "Pinned: $current_tag (from $current_ref)"
+          echo "Latest upstream: $latest_tag"
+          if ! printf '%s' "$latest_tag" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Unexpected latest tag format: $latest_tag"
+            exit 1
+          fi
+          if [ "$latest_tag" = "$current_tag" ]; then
+            echo "Already at the latest release; nothing to do."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          elif [ "$(printf '%s\n%s\n' "$current_tag" "$latest_tag" | sort -V | tail -1)" = "$current_tag" ]; then
+            echo "::error::Pinned $current_tag is newer than the latest upstream release $latest_tag; refusing to act."
+            exit 1
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          {
+            echo "current_tag=$current_tag"
+            echo "latest_tag=$latest_tag"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check upstream compose and seccomp are unchanged
+        if: steps.resolve.outputs.changed == 'true'
+        env:
+          CURRENT_TAG: ${{ steps.resolve.outputs.current_tag }}
+          LATEST_TAG: ${{ steps.resolve.outputs.latest_tag }}
+        run: |
+          set -euo pipefail
+          # Runbook step 2: if either file changed, a human must update the
+          # Talos seccomp patch / StatefulSet shape before the new image
+          # starts. Fail the run instead of rolling out unchecked.
+          for f in docker/compose.yaml docker/seccomp.json; do
+            curl -fsSL "https://raw.githubusercontent.com/nightly-labs/openbot/$CURRENT_TAG/$f" -o old.ref
+            curl -fsSL "https://raw.githubusercontent.com/nightly-labs/openbot/$LATEST_TAG/$f" -o new.ref
+            if ! cmp -s old.ref new.ref; then
+              echo "::error::$f changed between $CURRENT_TAG and $LATEST_TAG. Update talos/patches/openbot-seccomp.yaml and the StatefulSets by hand (see kubernetes/apps/openbot/README.md upgrade runbook), then pin the new image."
+              exit 1
+            fi
+          done
+          echo "docker/compose.yaml and docker/seccomp.json unchanged."
+
+      - uses: docker/login-action@v4
+        if: steps.resolve.outputs.changed == 'true'
+        with:
+          registry: harbor.alialjaffer.com
+          username: ${{ secrets.HARBOR_USERNAME }}
+          password: ${{ secrets.HARBOR_PASSWORD }}
+
+      - name: Install crane
+        if: steps.resolve.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/google/go-containerregistry/cmd/crane@v0.22.1
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Mirror latest image to Harbor
+        id: mirror
+        if: steps.resolve.outputs.changed == 'true'
+        env:
+          SOURCE: ghcr.io/nightly-labs/openbot:${{ steps.resolve.outputs.latest_tag }}
+          DEST: harbor.alialjaffer.com/mirror/openbot:${{ steps.resolve.outputs.latest_tag }}
+        run: |
+          set -euo pipefail
+          digest=$(crane digest --platform linux/amd64 "$SOURCE")
+          existing=$(crane digest "$DEST" 2>/dev/null || true)
+          if [ -n "$existing" ]; then
+            if [ "$existing" != "$digest" ]; then
+              echo "::error::$DEST already exists with digest $existing, upstream linux/amd64 digest is $digest."
+              exit 1
+            fi
+            echo "$DEST already mirrored at $digest."
+          else
+            bash .github/scripts/mirror-image.sh -p linux/amd64 "$SOURCE" "$DEST"
+          fi
+          pushed=$(crane digest "$DEST")
+          if [ "$pushed" != "$digest" ]; then
+            echo "::error::Pushed digest $pushed does not match upstream $digest."
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Pin new image in manifests
+        if: steps.resolve.outputs.changed == 'true'
+        env:
+          TAG: ${{ steps.resolve.outputs.latest_tag }}
+          DIGEST: ${{ steps.mirror.outputs.digest }}
+        run: |
+          set -euo pipefail
+          # perl -i instead of sed -i: BSD sed (macOS) and GNU sed (Linux)
+          # take incompatible -i arguments; perl behaves the same on both.
+          export TAG DIGEST
+          for f in kubernetes/apps/openbot/statefulset.yaml kubernetes/apps/openbot/statefulset-work.yaml; do
+            perl -i -pe 'BEGIN{$repl="harbor.alialjaffer.com/mirror/openbot:$ENV{TAG}\@$ENV{DIGEST}"} s#harbor\.alialjaffer\.com/mirror/openbot:v[0-9]+\.[0-9]+\.[0-9]+\@sha256:[0-9a-f]{64}#$repl#g' "$f"
+          done
+          perl -i -pe 'BEGIN{$repl="run the pinned `$ENV{TAG}`"} s/run the pinned `v[0-9]+\.[0-9]+\.[0-9]+`/$repl/' \
+            kubernetes/apps/openbot/README.md
+          for f in kubernetes/apps/openbot/statefulset.yaml kubernetes/apps/openbot/statefulset-work.yaml; do
+            grep -q "harbor.alialjaffer.com/mirror/openbot:${TAG}@${DIGEST}" "$f" || {
+              echo "::error::$f was not updated to ${TAG}@${DIGEST}."
+              exit 1
+            }
+          done
+          git diff
+
+      - name: Commit and push
+        if: steps.resolve.outputs.changed == 'true'
+        env:
+          TAG: ${{ steps.resolve.outputs.latest_tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "update-manifests-homelab[bot]"
+          git config user.email "5511128+update-manifests-homelab[bot]@users.noreply.github.com"
+          git add kubernetes/apps/openbot/statefulset.yaml \
+            kubernetes/apps/openbot/statefulset-work.yaml \
+            kubernetes/apps/openbot/README.md
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git commit -m "openbot: pin image for ${TAG}"
+          for _ in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            git pull --rebase origin main
+          done
+          exit 1

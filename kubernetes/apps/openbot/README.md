@@ -6,7 +6,7 @@ volume, account, and provider sign-ins. One writer per volume.
 
 ## Shape
 
-- `statefulset.yaml` and `statefulset-work.yaml` run the pinned `v0.81.3` image as UID/GID 1000
+- `statefulset.yaml` and `statefulset-work.yaml` run the pinned `v0.88.0` image as UID/GID 1000
   with the custom `openbot.json` seccomp profile, a 1 GiB memory-backed `/dev/shm`, and a 60 second
   stop grace period. Preferred anti-affinity keeps the two pods on different nodes.
 - `pvc.yaml` and `pvc-work.yaml` are separate 100 GiB Longhorn volumes mounted at `/data`. The
@@ -126,6 +126,17 @@ app mistakes, not node or site loss.
 
 Never start an older tag against migrated data. An older OpenBot cannot open a database that a
 newer one migrated.
+
+`.github/workflows/update-openbot-image.yml` checks for a new `nightly-labs/openbot` release
+every 12 hours (`0 */12 * * *`, plus manual `workflow_dispatch`). On the `arc-runner-homelab`
+runner it diffs `docker/compose.yaml` and `docker/seccomp.json` between the pinned tag and the
+new tag, mirrors the new image into Harbor with `.github/scripts/mirror-image.sh`, pins the new
+tag and digest in both StatefulSets and the pinned-version line above, then commits as the
+`update-manifests-homelab` bot — which also triggers the hard-refresh workflow for this app. If
+`compose.yaml` or `seccomp.json` changed, the run fails before touching anything; do the manual
+runbook below instead. The workflow does not take a VolumeSnapshot first, so a bad upstream
+migration rolls out on the next check — pin by reverting the bot commit if that ever happens
+(the old digest stays in Harbor).
 
 1. Read the release notes and confirm the new tag is newer than the running one.
 2. Diff `docker/compose.yaml` and `docker/seccomp.json` at the new tag against the deployed copies.

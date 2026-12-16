@@ -1,6 +1,6 @@
 name: Update OpenBot image
 
-# Every 12 hours, check nightly-labs/openbot for a newer release than the
+# Every 12 hours, check openbot-hub/openbot for a newer release than the
 # version pinned in kubernetes/apps/openbot. When one exists: verify the
 # upstream compose/seccomp files are unchanged, mirror the new image into
 # Harbor, pin the new tag+digest in both StatefulSets, and commit as the
@@ -58,7 +58,7 @@ jobs:
           latest_tag=$(curl -fsSL \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            https://api.github.com/repos/nightly-labs/openbot/releases/latest \
+            https://api.github.com/repos/openbot-hub/openbot/releases/latest \
             | jq -r .tag_name)
           echo "Pinned: $current_tag (from $current_ref)"
           echo "Latest upstream: $latest_tag"
@@ -91,8 +91,8 @@ jobs:
           # Talos seccomp patch / StatefulSet shape before the new image
           # starts. Fail the run instead of rolling out unchecked.
           for f in docker/compose.yaml docker/seccomp.json; do
-            curl -fsSL "https://raw.githubusercontent.com/nightly-labs/openbot/$CURRENT_TAG/$f" -o old.ref
-            curl -fsSL "https://raw.githubusercontent.com/nightly-labs/openbot/$LATEST_TAG/$f" -o new.ref
+            curl -fsSL "https://raw.githubusercontent.com/openbot-hub/openbot/$CURRENT_TAG/$f" -o old.ref
+            curl -fsSL "https://raw.githubusercontent.com/openbot-hub/openbot/$LATEST_TAG/$f" -o new.ref
             if ! cmp -s old.ref new.ref; then
               echo "::error::$f changed between $CURRENT_TAG and $LATEST_TAG. Update talos/patches/openbot-seccomp.yaml and the StatefulSets by hand (see kubernetes/apps/openbot/README.md upgrade runbook), then pin the new image."
               exit 1
@@ -118,7 +118,7 @@ jobs:
         id: mirror
         if: steps.resolve.outputs.changed == 'true'
         env:
-          SOURCE: ghcr.io/nightly-labs/openbot:${{ steps.resolve.outputs.latest_tag }}
+          SOURCE: ghcr.io/openbot-hub/openbot:${{ steps.resolve.outputs.latest_tag }}
           DEST: harbor.alialjaffer.com/mirror/openbot:${{ steps.resolve.outputs.latest_tag }}
         run: |
           set -euo pipefail

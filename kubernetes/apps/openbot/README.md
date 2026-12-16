@@ -1,12 +1,12 @@
 # openbot
 
-Self-hosted OpenBot (`ghcr.io/nightly-labs/openbot`) on Kubernetes. Two independent instances,
+Self-hosted OpenBot (`ghcr.io/openbot-hub/openbot`) on Kubernetes. Two independent instances,
 `openbot` for personal use and `openbot-work` for work. Each has its own StatefulSet, Longhorn
 volume, account, and provider sign-ins. One writer per volume.
 
 ## Shape
 
-- `statefulset.yaml` and `statefulset-work.yaml` run the pinned `v0.89.0` image as UID/GID 1000
+- `statefulset.yaml` and `statefulset-work.yaml` run the pinned `v0.90.0` image as UID/GID 1000
   with the custom `openbot.json` seccomp profile, a 1 GiB memory-backed `/dev/shm`, and a 60 second
   stop grace period. Preferred anti-affinity keeps the two pods on different nodes.
 - `pvc.yaml` and `pvc-work.yaml` are separate 100 GiB Longhorn volumes mounted at `/data`. The
@@ -127,7 +127,7 @@ app mistakes, not node or site loss.
 Never start an older tag against migrated data. An older OpenBot cannot open a database that a
 newer one migrated.
 
-`.github/workflows/update-openbot-image.yml` checks for a new `nightly-labs/openbot` release
+`.github/workflows/update-openbot-image.yml` checks for a new `openbot-hub/openbot` release
 every 12 hours (`0 */12 * * *`, plus manual `workflow_dispatch`). On the `arc-runner-homelab`
 runner it diffs `docker/compose.yaml` and `docker/seccomp.json` between the pinned tag and the
 new tag, mirrors the new image into Harbor with `.github/scripts/mirror-image.sh`, pins the new
@@ -146,7 +146,7 @@ migration rolls out on the next check — pin by reverting the bot commit if tha
 
    ```sh
    ~/agents/skills/mirror-image/scripts/mirror-image.sh -p linux/amd64 \
-     ghcr.io/nightly-labs/openbot:vX.Y.Z \
+     ghcr.io/openbot-hub/openbot:vX.Y.Z \
      harbor.alialjaffer.com/mirror/openbot:vX.Y.Z
    ```
 

@@ -185,30 +185,6 @@ jobs:
           name: desired-env
           path: .
 
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        if: inputs.builder == 'hosted'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Install crane
-        if: inputs.builder == 'hosted'
-        run: |
-          set -euo pipefail
-          GOBIN="$RUNNER_TEMP/bin" go install github.com/google/go-containerregistry/cmd/crane@v0.22.1
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-
-      # 16 ranged streams measured 9.85 MB/s here, against 0.73 MB/s at 4 streams.
-      - name: Mirror GHCR to Harbor
-        if: inputs.builder == 'hosted'
-        env:
-          SOURCE: ghcr.io/alialjaffer/runner-toolchain@${{ needs.build.outputs.digest }}
-          DEST: harbor.alialjaffer.com/mirror/runner-toolchain:${{ github.sha }}
-        run: |
-          set -euo pipefail
-          bash .github/scripts/mirror-image.sh -j 16 "$SOURCE" "$DEST"
-
       - name: Assemble build context
         run: |
           set -euo pipefail

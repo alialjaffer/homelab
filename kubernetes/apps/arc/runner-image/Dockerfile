@@ -49,30 +49,18 @@ RUN chmod 0755 /usr/local/bin/fetch-artifact.sh
 
 RUN --mount=type=secret,id=r2 \
     ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
-    AWS_ACCESS_KEY_ID=$(cut -d: -f1 /run/secrets/r2) \
-    AWS_SECRET_ACCESS_KEY=$(cut -d: -f2 /run/secrets/r2) \
-    AWS_REGION=auto \
     sh -ec 'fetch-artifact.sh go.tgz /tmp/go.tgz; tar -C /usr/local -xzf /tmp/go.tgz; rm -f /tmp/go.tgz; rm -rf /usr/local/go/test /usr/local/go/doc'
 
 RUN --mount=type=secret,id=r2 \
     ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
-    AWS_ACCESS_KEY_ID=$(cut -d: -f1 /run/secrets/r2) \
-    AWS_SECRET_ACCESS_KEY=$(cut -d: -f2 /run/secrets/r2) \
-    AWS_REGION=auto \
     sh -ec 'fetch-artifact.sh node.tgz /tmp/node.tgz; tar -C /usr/local --strip-components=1 -xzf /tmp/node.tgz; rm -f /tmp/node.tgz'
 
 RUN --mount=type=secret,id=r2 \
     ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
-    AWS_ACCESS_KEY_ID=$(cut -d: -f1 /run/secrets/r2) \
-    AWS_SECRET_ACCESS_KEY=$(cut -d: -f2 /run/secrets/r2) \
-    AWS_REGION=auto \
     sh -ec 'fetch-artifact.sh gh.tgz /tmp/gh.tgz; tar -C /usr/local -xzf /tmp/gh.tgz; rm -f /tmp/gh.tgz'
 
 RUN --mount=type=secret,id=r2 \
     ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
-    AWS_ACCESS_KEY_ID=$(cut -d: -f1 /run/secrets/r2) \
-    AWS_SECRET_ACCESS_KEY=$(cut -d: -f2 /run/secrets/r2) \
-    AWS_REGION=auto \
     sh -ec 'fetch-artifact.sh kubectl.tgz /tmp/kubectl.tgz; tar -C /usr/local -xzf /tmp/kubectl.tgz; chmod 0755 /usr/local/bin/kubectl; rm -f /tmp/kubectl.tgz'
 
 ENV PATH=/usr/local/go/bin:/usr/local/bin:$PATH

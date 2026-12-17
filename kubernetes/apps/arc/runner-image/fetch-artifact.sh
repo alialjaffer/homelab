@@ -21,6 +21,7 @@ if [ "${DEBUG_FETCH:-0}" = "1" ]; then
     echo "debug: cred=$cred exists=$([ -f "$cred" ] && echo yes || echo no) bytes=$(wc -c < "$cred" 2>/dev/null || echo 0)"
     echo "debug: keylen=${#AWS_ACCESS_KEY_ID} secretlen=${#AWS_SECRET_ACCESS_KEY}"
     echo "debug: bucket=$R2_BUCKET base=$base"
+    echo "debug: head=$(head -c 40 "$cred" | od -c | head -2 | tr '\n' ' ')"
 fi
 
 sums=$(aws --endpoint-url "$base" s3 cp "s3://$R2_BUCKET/runner-toolchain/SHA256SUMS" -)

@@ -189,9 +189,8 @@ jobs:
         run: |
           set -euo pipefail
           ctx="$RUNNER_TEMP/runner-image-context"
-          mkdir -p "$ctx"/playwright
-          cp kubernetes/apps/arc/runner-image/playwright/package.json \
-             kubernetes/apps/arc/runner-image/playwright/package-lock.json "$ctx/playwright/"
+          mkdir -p "$ctx"
+          : > "$ctx/.keep"
           cp kubernetes/apps/arc/runner-image/fetch-artifact.sh "$ctx/"
           echo "CONTEXT=$ctx" >> "$GITHUB_ENV"
 

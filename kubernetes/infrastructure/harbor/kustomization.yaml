@@ -11,6 +11,5 @@ resources:
   - harbor-registry-app.sealed.yaml
   - registry-pvc.yaml
   - httproute.yaml
-  - httproute-push.yaml
   - oidc-job.yaml
   - setup-job.yaml

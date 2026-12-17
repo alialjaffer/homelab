@@ -71,10 +71,11 @@ RUN mkdir -p /home/runner/go /home/runner/.npm /home/runner/.cache /opt/hostedto
 
 USER runner
 
-COPY --chown=runner:docker go/grooszy/go.mod go/grooszy/go.sum /tmp/go-cache/grooszy/
-COPY --chown=runner:docker go/chat/go.mod go/chat/go.sum /tmp/go-cache/chat/
-COPY --chown=runner:docker go/fai/go.mod go/fai/go.sum /tmp/go-cache/fai/
-RUN cd /tmp/go-cache/grooszy && go mod download \
-    && cd /tmp/go-cache/chat && go mod download \
-    && cd /tmp/go-cache/fai && go mod download \
-    && rm -rf /tmp/go-cache
+# The Go module cache is deliberately NOT baked in. It measured 512 MB, about
+# half the image, and it is a cache: the runner fills it on first use and a PVC on
+# the runnerset keeps it warm across jobs. Browsers do stay in, because a missing
+# Playwright browser means every job downloads Chromium over the WAN.
+COPY --chown=runner:docker playwright/package.json playwright/package-lock.json /tmp/pw/
+RUN cd /tmp/pw && npm ci --no-audit --no-fund \
+    && npx playwright install --with-deps chromium \
+    && rm -rf /tmp/pw

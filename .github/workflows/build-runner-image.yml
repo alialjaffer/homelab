@@ -34,28 +34,28 @@ jobs:
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Mint app token
         id: app
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.HOMELAB_APP_ID }}
           private-key: ${{ secrets.HOMELAB_APP_PRIVATE_KEY }}
           owner: aliAljaffer
           repositories: grooszy,chat-gateway,fai
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: aliAljaffer/grooszy
           token: ${{ steps.app.outputs.token }}
           path: apps/grooszy
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: aliAljaffer/chat-gateway
           token: ${{ steps.app.outputs.token }}
           path: apps/chat-gateway
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: aliAljaffer/fai
           token: ${{ steps.app.outputs.token }}
@@ -113,7 +113,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desired-env
           path: desired.env
@@ -127,37 +127,37 @@ jobs:
     if: needs.check.outputs.changed == 'true'
     runs-on: ${{ inputs.builder == 'hosted' && 'ubuntu-latest' || 'arc-runner-homelab' }}
     outputs:
-      digest: ${{ steps.build.outputs.digest }}
+      digest: ${{ steps.build.outputs.digest || steps.build-hosted.outputs.digest }}
       registry: ${{ steps.target.outputs.registry }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Mint app token
         id: app
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.HOMELAB_APP_ID }}
           private-key: ${{ secrets.HOMELAB_APP_PRIVATE_KEY }}
           owner: aliAljaffer
           repositories: grooszy,chat-gateway,fai
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: aliAljaffer/grooszy
           token: ${{ steps.app.outputs.token }}
           path: apps/grooszy
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: aliAljaffer/chat-gateway
           token: ${{ steps.app.outputs.token }}
           path: apps/chat-gateway
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: aliAljaffer/fai
           token: ${{ steps.app.outputs.token }}
           path: apps/fai
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: desired-env
           path: .
@@ -200,39 +200,24 @@ jobs:
             echo "registry=harbor.alialjaffer.com/mirror" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: docker/login-action@v4
-        if: inputs.builder != 'hosted'
-        with:
-          registry: harbor.alialjaffer.com
-          username: ${{ secrets.HARBOR_USERNAME }}
-          password: ${{ secrets.HARBOR_PASSWORD }}
-
-      - uses: docker/login-action@v4
-        if: inputs.builder == 'hosted'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Use the runner's dind
         if: inputs.builder != 'hosted'
         run: |
           set -euo pipefail
           docker version
 
-      - uses: docker/setup-buildx-action@v4
-        if: inputs.builder == 'hosted'
-
-      - name: Build and push
+      # The hosted path pushes to GHCR with the workflow token; the in-cluster
+      # path pushes to Harbor. Both go through the same composite action so the
+      # action pins stay in one file.
+      - name: Build and push to Harbor
+        if: inputs.builder != 'hosted'
         id: build
-        uses: docker/build-push-action@v7
+        uses: ./.github/actions/build-push-image
         with:
+          image: harbor.alialjaffer.com/mirror/runner-toolchain
+          tag: ${{ github.sha }}
           context: ${{ env.CONTEXT }}
           file: kubernetes/apps/arc/runner-image/Dockerfile
-          platforms: linux/amd64
-          push: true
-          provenance: false
-          sbom: false
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}
             GO_VERSION=${{ env.GO_VERSION }}
@@ -240,10 +225,28 @@ jobs:
             GH_VERSION=${{ env.GH_VERSION }}
             KUBECTL_VERSION=${{ env.KUBECTL_VERSION }}
             KUBECTL_SHA256=${{ env.KUBECTL_SHA256 }}
-          tags: |
-            ${{ steps.target.outputs.registry }}/runner-toolchain:${{ github.sha }}
-          cache-from: type=registry,ref=${{ steps.target.outputs.registry }}/runner-toolchain:buildcache
-          cache-to: type=registry,ref=${{ steps.target.outputs.registry }}/runner-toolchain:buildcache,mode=max
+          registry-username: ${{ secrets.HARBOR_USERNAME }}
+          registry-password: ${{ secrets.HARBOR_PASSWORD }}
+
+      - name: Build and push to GHCR
+        if: inputs.builder == 'hosted'
+        id: build-hosted
+        uses: ./.github/actions/build-push-image
+        with:
+          image: ghcr.io/alialjaffer/runner-toolchain
+          tag: ${{ github.sha }}
+          context: ${{ env.CONTEXT }}
+          file: kubernetes/apps/arc/runner-image/Dockerfile
+          build-args: |
+            BASE_IMAGE=${{ env.BASE_IMAGE }}
+            GO_VERSION=${{ env.GO_VERSION }}
+            NODE_VERSION=${{ env.NODE_VERSION }}
+            GH_VERSION=${{ env.GH_VERSION }}
+            KUBECTL_VERSION=${{ env.KUBECTL_VERSION }}
+            KUBECTL_SHA256=${{ env.KUBECTL_SHA256 }}
+          registry: ghcr.io
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
 
   finish:
     # Mirrors only when the image was built on a hosted runner; in-cluster builds
@@ -253,22 +256,22 @@ jobs:
     if: needs.check.outputs.changed == 'true'
     runs-on: arc-runner-homelab
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: harbor.alialjaffer.com
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: inputs.builder == 'hosted'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: desired-env
           path: .

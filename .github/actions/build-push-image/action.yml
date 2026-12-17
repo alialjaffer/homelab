@@ -1,0 +1,87 @@
+name: Build and push image
+description: >-
+  Harbor login, buildx setup, and a pinned build and push for linux/amd64.
+  Every repo that publishes an image calls this, so the action pins live in one
+  file and the runner image is the only place tooling versions are set.
+
+inputs:
+  image:
+    description: Target image name without a tag, such as harbor.alialjaffer.com/mirror/fai
+    required: true
+  tag:
+    description: Tag to push
+    required: true
+  context:
+    description: Build context
+    required: false
+    default: .
+  file:
+    description: Dockerfile path, if not Dockerfile in the context
+    required: false
+    default: ""
+  build-args:
+    description: Build arguments, one per line
+    required: false
+    default: ""
+  platforms:
+    description: Target platforms
+    required: false
+    default: linux/amd64
+  cache-ref:
+    description: Cache image reference, defaults to the target image with a buildcache tag
+    required: false
+    default: ""
+  registry:
+    description: Registry to log in to
+    required: false
+    default: harbor.alialjaffer.com
+  registry-username:
+    description: Registry user
+    required: true
+  registry-password:
+    description: Registry password or token
+    required: true
+
+outputs:
+  digest:
+    description: Pushed image digest
+    value: ${{ steps.build.outputs.digest }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve cache reference
+      id: meta
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.image }}
+        CACHE_REF: ${{ inputs.cache-ref }}
+      run: |
+        set -euo pipefail
+        ref=${CACHE_REF:-$IMAGE:buildcache}
+        echo "cache_ref=$ref" >> "$GITHUB_OUTPUT"
+
+    - name: Set up buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+    - name: Log in to the registry
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ${{ inputs.registry }}
+        username: ${{ inputs.registry-username }}
+        password: ${{ inputs.registry-password }}
+
+    - name: Build and push
+      id: build
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: ${{ inputs.context }}
+        file: ${{ inputs.file }}
+        platforms: ${{ inputs.platforms }}
+        push: true
+        provenance: false
+        sbom: false
+        build-args: ${{ inputs.build-args }}
+        tags: ${{ inputs.image }}:${{ inputs.tag }}
+        cache-from: type=registry,ref=${{ steps.meta.outputs.cache_ref }}
+        cache-to: type=registry,ref=${{ steps.meta.outputs.cache_ref }},mode=max

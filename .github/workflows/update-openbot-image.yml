@@ -31,14 +31,14 @@ jobs:
     steps:
       - name: Mint app token
         id: app
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ secrets.HOMELAB_APP_ID }}
           private-key: ${{ secrets.HOMELAB_APP_PRIVATE_KEY }}
           owner: aliAljaffer
           repositories: homelab
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.app.outputs.token }}
           fetch-depth: 0
@@ -100,7 +100,7 @@ jobs:
           done
           echo "docker/compose.yaml and docker/seccomp.json unchanged."
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: steps.resolve.outputs.changed == 'true'
         with:
           registry: harbor.alialjaffer.com

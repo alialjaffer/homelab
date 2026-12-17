@@ -12,4 +12,5 @@ resources:
   - ingress-tailnet.yaml
   - ingress-work-tailnet.yaml
   - networkpolicy.yaml
+  - rbac-runner.yaml
   - vaultwarden-egress.yaml

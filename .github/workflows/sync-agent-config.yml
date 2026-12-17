@@ -1,0 +1,106 @@
+name: Sync agent config
+
+# Pushes the harness policy from aliAljaffer/agents to all five targets: the
+# three machines over the tailnet, and the two openbot pods over the cluster API.
+# The pods cannot pull (no git in the image, egress restricted); the machines
+# could pull on a timer, but the schedule lives here so there is one place to
+# read and one place to change.
+#
+# Every target runs as its own job leg with continue-on-error, so a machine that
+# is asleep or offline reports red on its own leg and never blocks the others.
+#
+# Requires: secrets.SSH_PRIVATE_KEY (the ci-agent-config-sync key, whose public
+# half is in authorized_keys on all three machines) and the runner able to route
+# to tailnet addresses, which the Talos tailscale extension provides. The users
+# differ per machine (h on aliWork, alialjaffer elsewhere), hence the matrix.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-agent-config
+  cancel-in-progress: false
+
+jobs:
+  hosts:
+    name: host ${{ matrix.host }}
+    runs-on: arc-runner-homelab
+    timeout-minutes: 10
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        host:
+          - alis-macbook-pro.tail6c5083.ts.net
+          - ali.tail6c5083.ts.net
+          - ali-aljaffer.tail6c5083.ts.net
+    steps:
+      - name: App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: ${{ secrets.HOMELAB_APP_ID }}
+          private-key: ${{ secrets.HOMELAB_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: agents
+
+      - name: Checkout agents
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: aliAljaffer/agents
+          path: agents
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Apply policy
+        env:
+          SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          TARGET: ${{ matrix.host }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$SSH_KEY" > "$RUNNER_TEMP/ssh/id"
+          chmod 600 "$RUNNER_TEMP/ssh/id"
+          ssh -i "$RUNNER_TEMP/ssh/id" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=15 \
+            "$TARGET" "python3 -" < agents/scripts/apply-agent-config.py
+
+  pods:
+    name: pod ${{ matrix.pod }}
+    runs-on: arc-runner-homelab
+    timeout-minutes: 10
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        pod: [openbot-0, openbot-work-0]
+    steps:
+      - name: App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          app-id: ${{ secrets.HOMELAB_APP_ID }}
+          private-key: ${{ secrets.HOMELAB_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: agents
+
+      - name: Checkout agents
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          repository: aliAljaffer/agents
+          path: agents
+          token: ${{ steps.app-token.outputs.token }}
+
+      - name: Apply policy
+        env:
+          POD: ${{ matrix.pod }}
+        run: |
+          set -euo pipefail
+          kubectl exec -i -n openbot "$POD" -- python3 - < agents/scripts/apply-agent-config.py

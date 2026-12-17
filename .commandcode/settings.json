@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Shell(ls -la /tmp/kubeconfig-homelab 2>&1; which talosctl kubectl 2>&1; talosctl version --client 2>&1 | head -5)"
+    ],
+    "deny": [],
+    "defaultMode": "default"
+  }
+}

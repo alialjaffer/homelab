@@ -224,7 +224,8 @@ jobs:
           file="$RUNNER_TEMP/r2-cred"
           printf '%s:%s' "$R2_KEY" "$R2_SECRET" > "$file"
           chmod 600 "$file"
-          echo "R2_SECRET_FILE=$file" >> "$GITHUB_ENV"
+          test -s "$file" || { echo "::error::R2 credential file is empty"; exit 1; }
+          ls -l "$file"
 
       - name: Choose target registry
         id: target
@@ -260,7 +261,7 @@ jobs:
             GH_VERSION=${{ env.GH_VERSION }}
             KUBECTL_VERSION=${{ env.KUBECTL_VERSION }}
             KUBECTL_SHA256=${{ env.KUBECTL_SHA256 }}
-          secret-file: ${{ env.R2_SECRET_FILE }}
+          secret-file: ${{ env.RUNNER_TEMP }}/r2-cred
           cache-ref: harbor.alialjaffer.com/mirror/runner-toolchain:cache-${{ inputs.mode || 'overlay' }}
           cache-mode: ${{ (inputs.mode || 'overlay') == 'full' && 'max' || 'min' }}
           registry-username: ${{ secrets.HARBOR_USERNAME }}

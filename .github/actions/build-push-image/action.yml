@@ -96,6 +96,6 @@ runs:
         sbom: false
         build-args: ${{ inputs.build-args }}
         tags: ${{ inputs.image }}:${{ inputs.tag }}
-        secrets: ${{ inputs.secret-file != '' && format('r2={0}', inputs.secret-file) || '' }}
+        secrets: ${{ format('r2={0}', inputs.secret-file) }}
         cache-from: type=registry,ref=${{ steps.meta.outputs.cache_ref }}
         cache-to: type=registry,ref=${{ steps.meta.outputs.cache_ref }},mode=${{ steps.meta.outputs.cache_mode }}

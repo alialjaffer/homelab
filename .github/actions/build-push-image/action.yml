@@ -31,6 +31,13 @@ inputs:
     description: Cache image reference, defaults to the target image with a buildcache tag
     required: false
     default: ""
+  cache-mode:
+    description: >-
+      max exports every intermediate layer, min exports only the final image
+      layers. min is the default because an LTE uplink makes the difference
+      between a one-layer and a multi-GB cache upload.
+    required: false
+    default: min
   registry:
     description: Registry to log in to
     required: false
@@ -56,10 +63,12 @@ runs:
       env:
         IMAGE: ${{ inputs.image }}
         CACHE_REF: ${{ inputs.cache-ref }}
+        CACHE_MODE: ${{ inputs.cache-mode }}
       run: |
         set -euo pipefail
         ref=${CACHE_REF:-$IMAGE:buildcache}
         echo "cache_ref=$ref" >> "$GITHUB_OUTPUT"
+        echo "cache_mode=$CACHE_MODE" >> "$GITHUB_OUTPUT"
 
     - name: Set up buildx
       uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -84,4 +93,4 @@ runs:
         build-args: ${{ inputs.build-args }}
         tags: ${{ inputs.image }}:${{ inputs.tag }}
         cache-from: type=registry,ref=${{ steps.meta.outputs.cache_ref }}
-        cache-to: type=registry,ref=${{ steps.meta.outputs.cache_ref }},mode=max
+        cache-to: type=registry,ref=${{ steps.meta.outputs.cache_ref }},mode=${{ steps.meta.outputs.cache_mode }}

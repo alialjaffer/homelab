@@ -249,6 +249,8 @@ jobs:
             GH_VERSION=${{ env.GH_VERSION }}
             KUBECTL_VERSION=${{ env.KUBECTL_VERSION }}
             KUBECTL_SHA256=${{ env.KUBECTL_SHA256 }}
+          cache-ref: harbor.alialjaffer.com/mirror/runner-toolchain:cache-${{ inputs.mode || 'overlay' }}
+          cache-mode: ${{ (inputs.mode || 'overlay') == 'full' && 'max' || 'min' }}
           registry-username: ${{ secrets.HARBOR_USERNAME }}
           registry-password: ${{ secrets.HARBOR_PASSWORD }}
 

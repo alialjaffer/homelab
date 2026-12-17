@@ -69,13 +69,15 @@ ENV PATH=/usr/local/go/bin:/usr/local/bin:$PATH
 RUN mkdir -p /home/runner/go /home/runner/.npm /home/runner/.cache /opt/hostedtoolcache \
     && chown -R runner:docker /home/runner/go /home/runner/.npm /home/runner/.cache /opt/hostedtoolcache
 
-USER runner
-
 # The Go module cache is deliberately NOT baked in. It measured 512 MB, about
-# half the image, and it is a cache: the runner fills it on first use and a PVC on
-# the runnerset keeps it warm across jobs. Browsers do stay in, because a missing
-# Playwright browser means every job downloads Chromium over the WAN.
-COPY --chown=runner:docker playwright/package.json playwright/package-lock.json /tmp/pw/
+# half the image, and it is only a cache: the runner fills it on first use. The
+# Playwright browser does stay in, because a missing browser means every job
+# downloads Chromium over the WAN, which costs far more than the layer.
+COPY playwright/package.json playwright/package-lock.json /tmp/pw/
 RUN cd /tmp/pw && npm ci --no-audit --no-fund \
     && npx playwright install --with-deps chromium \
     && rm -rf /tmp/pw
+
+RUN mkdir -p /home/runner/.cache && chown -R runner:docker /home/runner/.cache
+
+USER runner

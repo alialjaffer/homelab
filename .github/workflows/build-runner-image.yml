@@ -81,6 +81,8 @@ jobs:
             echo "GO_VERSION=$GO_VERSION"
             echo "NODE_VERSION=$NODE_VERSION"
             echo "GH_VERSION=$GH_VERSION"
+            echo "KUBECTL_VERSION=$KUBECTL_VERSION"
+            echo "KUBECTL_SHA256=$KUBECTL_SHA256"
             echo "BASE_IMAGE=$BASE_IMAGE"
             echo "DOCKERFILE_SHA=$dockerfile_sha"
             echo "LOCK_HASH=$lock_hash"

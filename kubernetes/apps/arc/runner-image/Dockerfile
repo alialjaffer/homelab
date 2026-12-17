@@ -49,19 +49,19 @@ RUN chmod 0755 /usr/local/bin/fetch-artifact.sh
 
 RUN --mount=type=secret,id=r2 \
     ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
-    sh -ec 'DEBUG_FETCH=1 fetch-artifact.sh go.tgz /tmp/go.tgz; tar -C /usr/local -xzf /tmp/go.tgz; rm -f /tmp/go.tgz; rm -rf /usr/local/go/test /usr/local/go/doc'
+    sh -ec 'fetch-artifact.sh go.tgz /tmp/go.tgz; mkdir -p /tmp/go; tar -C /tmp/go -xzf /tmp/go.tgz; cp -a /tmp/go/usr/local/. /usr/local/; rm -rf /tmp/go /tmp/go.tgz /usr/local/go/test /usr/local/go/doc'
 
 RUN --mount=type=secret,id=r2 \
     ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
-    sh -ec 'fetch-artifact.sh node.tgz /tmp/node.tgz; tar -C /usr/local --strip-components=1 -xzf /tmp/node.tgz; rm -f /tmp/node.tgz'
+    sh -ec 'fetch-artifact.sh node.tgz /tmp/node.tgz; mkdir -p /tmp/nd; tar -C /tmp/nd -xzf /tmp/node.tgz; cp -a /tmp/nd/usr/local/. /usr/local/; rm -rf /tmp/nd /tmp/node.tgz'
 
 RUN --mount=type=secret,id=r2 \
     ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
-    sh -ec 'fetch-artifact.sh gh.tgz /tmp/gh.tgz; tar -C /usr/local -xzf /tmp/gh.tgz; rm -f /tmp/gh.tgz'
+    sh -ec 'fetch-artifact.sh gh.tgz /tmp/gh.tgz; mkdir -p /tmp/gh; tar -C /tmp/gh -xzf /tmp/gh.tgz; install -D -m 0755 /tmp/gh/usr/local/bin/gh /usr/local/bin/gh; rm -rf /tmp/gh /tmp/gh.tgz'
 
 RUN --mount=type=secret,id=r2 \
     ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
-    sh -ec 'fetch-artifact.sh kubectl.tgz /tmp/kubectl.tgz; tar -C /usr/local -xzf /tmp/kubectl.tgz; chmod 0755 /usr/local/bin/kubectl; rm -f /tmp/kubectl.tgz'
+    sh -ec 'fetch-artifact.sh kubectl.tgz /tmp/kubectl.tgz; mkdir -p /tmp/kc; tar -C /tmp/kc -xzf /tmp/kubectl.tgz; install -D -m 0755 /tmp/kc/usr/local/bin/kubectl /usr/local/bin/kubectl; rm -rf /tmp/kc /tmp/kubectl.tgz'
 
 ENV PATH=/usr/local/go/bin:/usr/local/bin:$PATH
 

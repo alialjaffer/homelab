@@ -269,6 +269,18 @@ jobs:
       # A hosted runner cannot reach Harbor on the LAN, so it uses the tunnel
       # route. Your line only receives the layers on this path, which is the
       # fast direction for an LTE uplink.
+      - name: Diagnose the push endpoint
+        if: inputs.builder == 'hosted'
+        run: |
+          set -euo pipefail
+          echo "--- DNS"
+          getent hosts harbor-push.alialjaffer.com || true
+          echo "--- anonymous ping (expect 401 from Harbor)"
+          curl -s -o /dev/null -D - -m 20 https://harbor-push.alialjaffer.com/v2/ | head -12 || true
+          echo "--- authenticated ping"
+          curl -s -o /dev/null -m 20 -u "${{ secrets.HARBOR_PUSH_USERNAME }}:${{ secrets.HARBOR_PUSH_PASSWORD }}" \
+            -w "auth ping: %{http_code}\n" https://harbor-push.alialjaffer.com/v2/ || true
+
       - name: Build and push through the tunnel
         if: inputs.builder == 'hosted'
         id: build-hosted

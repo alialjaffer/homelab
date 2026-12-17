@@ -44,7 +44,7 @@ spec:
           localhostProfile: profiles/openbot.json
       containers:
         - name: openbot
-          image: harbor.alialjaffer.com/mirror/openbot:v0.90.0@sha256:1e4aa32bd8bf379469a9c5ac120d50e7312a83da2c449d899a20b8e2cbc627d6
+          image: harbor.alialjaffer.com/mirror/openbot:v0.91.1@sha256:98216038a164b4dc102df29196a9c49bf2ba8e395c4ce7a4bc0117de0e6a7f3d
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

@@ -16,7 +16,7 @@ name: Sync agent config
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "42 0 * * *"
   workflow_dispatch:
 
 permissions:
@@ -35,10 +35,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host:
-          - alis-macbook-pro.tail6c5083.ts.net
-          - ali.tail6c5083.ts.net
-          - ali-aljaffer.tail6c5083.ts.net
+        include:
+          - host: aliPrsnl
+            address: 100.81.103.67
+            user: alialjaffer
+          - host: aliFedora
+            address: 100.122.100.73
+            user: alialjaffer
+          - host: aliWork
+            address: 100.74.100.69
+            user: h
     steps:
       - name: App token
         id: app-token
@@ -59,7 +65,8 @@ jobs:
       - name: Apply policy
         env:
           SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          TARGET: ${{ matrix.host }}
+          ADDRESS: ${{ matrix.address }}
+          REMOTE_USER: ${{ matrix.user }}
         run: |
           set -euo pipefail
           install -d -m 700 "$RUNNER_TEMP/ssh"
@@ -70,7 +77,7 @@ jobs:
             -o BatchMode=yes \
             -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=15 \
-            "$TARGET" "python3 -" < agents/scripts/apply-agent-config.py
+            "$REMOTE_USER@$ADDRESS" "python3 -" < agents/scripts/apply-agent-config.py
 
   pods:
     name: pod ${{ matrix.pod }}

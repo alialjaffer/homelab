@@ -285,6 +285,7 @@ jobs:
           tag: ${{ github.sha }}
           context: ${{ env.CONTEXT }}
           file: ${{ env.DOCKERFILE }}
+          secret-file: ${{ steps.r2.outputs.path }}
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}
             GO_VERSION=${{ env.GO_VERSION }}

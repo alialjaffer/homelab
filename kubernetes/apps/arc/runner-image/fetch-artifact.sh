@@ -8,20 +8,26 @@ name=$1
 out=$2
 base=${ARTIFACT_BASE:?ARTIFACT_BASE must be set}
 parts=${PARTS:-8}
+# The buildkit secret holds "key:secret" inline. A file path also works, which is
+# what a local build passes.
 cred=${R2_CREDENTIAL_FILE:-/run/secrets/r2}
+if [ -f "$cred" ]; then
+    pair=$(cat "$cred")
+else
+    pair=$cred
+fi
 
 # tr strips the trailing newline that printf/write leaves, which otherwise lands
 # inside the secret key and makes every SigV4 signature invalid (R2 answers 400).
-AWS_ACCESS_KEY_ID=$(cut -d: -f1 "$cred" | tr -d '\r\n')
-AWS_SECRET_ACCESS_KEY=$(cut -d: -f2- "$cred" | tr -d '\r\n')
+AWS_ACCESS_KEY_ID=$(printf '%s' "$pair" | cut -d: -f1 | tr -d '\r\n')
+AWS_SECRET_ACCESS_KEY=$(printf '%s' "$pair" | cut -d: -f2- | tr -d '\r\n')
 AWS_REGION=auto
 export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION
 
 if [ "${DEBUG_FETCH:-0}" = "1" ]; then
-    echo "debug: cred=$cred exists=$([ -f "$cred" ] && echo yes || echo no) bytes=$(wc -c < "$cred" 2>/dev/null || echo 0)"
+    echo "debug: pair bytes=${#pair}"
     echo "debug: keylen=${#AWS_ACCESS_KEY_ID} secretlen=${#AWS_SECRET_ACCESS_KEY}"
     echo "debug: bucket=$R2_BUCKET base=$base"
-    echo "debug: head=$(head -c 40 "$cred" | od -c | head -2 | tr '\n' ' ')"
 fi
 
 sums=$(aws --endpoint-url "$base" s3 cp "s3://$R2_BUCKET/runner-toolchain/SHA256SUMS" -)

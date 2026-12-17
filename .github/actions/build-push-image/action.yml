@@ -31,8 +31,8 @@ inputs:
     description: Cache image reference, defaults to the target image with a buildcache tag
     required: false
     default: ""
-  secret-file:
-    description: Path to a file passed to the build as the buildkit secret "r2"
+  secret-value:
+    description: Value passed to the build as the buildkit secret "r2" (key:secret)
     required: false
     default: ""
   cache-mode:
@@ -96,6 +96,6 @@ runs:
         sbom: false
         build-args: ${{ inputs.build-args }}
         tags: ${{ inputs.image }}:${{ inputs.tag }}
-        secrets: ${{ format('r2={0}', inputs.secret-file) }}
+        secrets: ${{ inputs.secret-value != '' && format('r2={0}', inputs.secret-value) || '' }}
         cache-from: type=registry,ref=${{ steps.meta.outputs.cache_ref }}
         cache-to: type=registry,ref=${{ steps.meta.outputs.cache_ref }},mode=${{ steps.meta.outputs.cache_mode }}

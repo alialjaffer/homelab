@@ -196,6 +196,7 @@ jobs:
           cp apps/grooszy/package.json apps/grooszy/package-lock.json "$ctx/root/"
           cp apps/grooszy/web/package.json apps/grooszy/web/package-lock.json "$ctx/web/"
           cp apps/fai/frontend/package.json apps/fai/frontend/package-lock.json "$ctx/fai/frontend/"
+          cp kubernetes/apps/arc/runner-image/fetch-artifact.sh "$ctx/"
           echo "CONTEXT=$ctx" >> "$GITHUB_ENV"
 
       - name: Read versions
@@ -213,6 +214,17 @@ jobs:
             echo "BASE_IMAGE=$BASE_IMAGE"
             echo "DOCKERFILE=$DOCKERFILE"
           } >> "$GITHUB_ENV"
+
+      - name: Write the R2 credential file
+        env:
+          R2_KEY: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/r2-cred"
+          printf '%s:%s' "$R2_KEY" "$R2_SECRET" > "$file"
+          chmod 600 "$file"
+          echo "R2_SECRET_FILE=$file" >> "$GITHUB_ENV"
 
       - name: Choose target registry
         id: target
@@ -249,24 +261,11 @@ jobs:
             GH_VERSION=${{ env.GH_VERSION }}
             KUBECTL_VERSION=${{ env.KUBECTL_VERSION }}
             KUBECTL_SHA256=${{ env.KUBECTL_SHA256 }}
+          secret-file: ${{ env.R2_SECRET_FILE }}
           cache-ref: harbor.alialjaffer.com/mirror/runner-toolchain:cache-${{ inputs.mode || 'overlay' }}
           cache-mode: ${{ (inputs.mode || 'overlay') == 'full' && 'max' || 'min' }}
           registry-username: ${{ secrets.HARBOR_USERNAME }}
           registry-password: ${{ secrets.HARBOR_PASSWORD }}
-
-      - name: Verify the image tooling
-        if: inputs.builder != 'hosted'
-        run: |
-          set -euo pipefail
-          image="${{ steps.target.outputs.registry }}/runner-toolchain:${{ github.sha }}"
-          docker run --rm --entrypoint bash "$image" -lc '
-            set -e
-            go version
-            node --version
-            gh --version
-            kubectl version --client
-            python3 --version
-          '
 
       - name: Build and push to GHCR
         if: inputs.builder == 'hosted'

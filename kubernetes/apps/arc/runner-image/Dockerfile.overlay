@@ -33,4 +33,12 @@ RUN set -eux; \
     chmod 0755 /usr/local/bin/kubectl; \
     rm -f /tmp/kubectl.part*
 
+# Fail the build, not a later job, if a tool is missing or unrunnable.
+RUN set -eux; \
+    go version; \
+    node --version; \
+    gh --version; \
+    kubectl version --client; \
+    python3 --version
+
 USER runner

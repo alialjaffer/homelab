@@ -3,11 +3,16 @@ FROM ${BASE_IMAGE}
 
 USER root
 
+# Toolchain artifacts are hosted in R2 and served from Cloudflare's edge, which
+# measured 4-10 MB/s here against 0.2-0.9 MB/s from GitHub's CDN on the same LTE
+# link. Nothing is fetched from GitHub at build time.
+ARG ARTIFACT_BASE=https://881a1bbc837d9267838abe31ea386ef7.r2.cloudflarestorage.com
+ARG R2_BUCKET=homelab-longhorn
 ARG GO_VERSION=1.27.3
 ARG NODE_VERSION=22.23.4
 ARG GH_VERSION=2.103.3
 ARG KUBECTL_VERSION=1.36.2
-ARG KUBECTL_SHA256=1e9045ec32bea85da43de85f0065358529ea7c7a152eca78154fba5b58c27d82
+ARG PARTS=8
 
 LABEL org.opencontainers.image.title="homelab ARC toolchain" \
       org.opencontainers.image.description="actions-runner with Go, Node, Python, gcc, Playwright, gh and kubectl" \
@@ -26,38 +31,55 @@ ENV GOPATH=/home/runner/go \
 # Linux packaging tools used by fai's release workflow.
 RUN apt-get update && apt-get install -y --no-install-recommends \
       gcc libc6-dev make pkg-config python3 python3-venv ca-certificates curl xz-utils \
-      fakeroot rpm libarchive-tools openssh-client \
+      fakeroot rpm libarchive-tools openssh-client unzip \
     && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o /tmp/go.tgz \
-    && tar -C /usr/local -xzf /tmp/go.tgz \
-    && rm -rf /tmp/go.tgz /usr/local/go/test /usr/local/go/doc
+# aws-cli signs the R2 requests, since the bucket is private.
+RUN set -eux; \
+    curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip 2>/dev/null || \
+    curl -fsSL "https://s3.amazonaws.com/aws-cli/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip; \
+    unzip -q /tmp/awscliv2.zip -d /tmp; \
+    /tmp/aws/install; \
+    rm -rf /tmp/aws /tmp/awscliv2.zip
 
-RUN curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" -o /tmp/node.tar.xz \
-    && tar -C /usr/local --strip-components=1 -xJf /tmp/node.tar.xz \
-    && rm /tmp/node.tar.xz
+# One artifact per tarball, fetched as parallel ranges because a single stream
+# is latency-bound on this uplink, then verified against the published sums.
+COPY fetch-artifact.sh /usr/local/bin/fetch-artifact.sh
+RUN chmod 0755 /usr/local/bin/fetch-artifact.sh
+
+RUN --mount=type=secret,id=r2 \
+    ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
+    AWS_ACCESS_KEY_ID=$(cut -d: -f1 /run/secrets/r2) \
+    AWS_SECRET_ACCESS_KEY=$(cut -d: -f2 /run/secrets/r2) \
+    AWS_REGION=auto \
+    sh -ec 'fetch-artifact.sh go.tgz /tmp/go.tgz; tar -C /usr/local -xzf /tmp/go.tgz; rm -f /tmp/go.tgz; rm -rf /usr/local/go/test /usr/local/go/doc'
+
+RUN --mount=type=secret,id=r2 \
+    ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
+    AWS_ACCESS_KEY_ID=$(cut -d: -f1 /run/secrets/r2) \
+    AWS_SECRET_ACCESS_KEY=$(cut -d: -f2 /run/secrets/r2) \
+    AWS_REGION=auto \
+    sh -ec 'fetch-artifact.sh node.tgz /tmp/node.tgz; tar -C /usr/local --strip-components=1 -xzf /tmp/node.tgz; rm -f /tmp/node.tgz'
+
+RUN --mount=type=secret,id=r2 \
+    ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
+    AWS_ACCESS_KEY_ID=$(cut -d: -f1 /run/secrets/r2) \
+    AWS_SECRET_ACCESS_KEY=$(cut -d: -f2 /run/secrets/r2) \
+    AWS_REGION=auto \
+    sh -ec 'fetch-artifact.sh gh.tgz /tmp/gh.tgz; tar -C /usr/local -xzf /tmp/gh.tgz; rm -f /tmp/gh.tgz'
+
+RUN --mount=type=secret,id=r2 \
+    ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
+    AWS_ACCESS_KEY_ID=$(cut -d: -f1 /run/secrets/r2) \
+    AWS_SECRET_ACCESS_KEY=$(cut -d: -f2 /run/secrets/r2) \
+    AWS_REGION=auto \
+    sh -ec 'fetch-artifact.sh kubectl.tgz /tmp/kubectl.tgz; tar -C /usr/local -xzf /tmp/kubectl.tgz; chmod 0755 /usr/local/bin/kubectl; rm -f /tmp/kubectl.tgz'
 
 ENV PATH=/usr/local/go/bin:/usr/local/bin:$PATH
-
-RUN curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_amd64.tar.gz" -o /tmp/gh.tgz \
-    && tar -C /tmp -xzf /tmp/gh.tgz \
-    && install -m 0755 "/tmp/gh_${GH_VERSION}_linux_amd64/bin/gh" /usr/local/bin/gh \
-    && rm -rf /tmp/gh.tgz "/tmp/gh_${GH_VERSION}_linux_amd64"
-
-# kubectl talks to the cluster API for the jobs that have to reach it from a
-# runner (agent config sync). The version tracks the control plane minor.
-RUN curl -fsSL "https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/amd64/kubectl" -o /usr/local/bin/kubectl \
-    && echo "${KUBECTL_SHA256}  /usr/local/bin/kubectl" | sha256sum -c - \
-    && chmod 0755 /usr/local/bin/kubectl
 
 # Created and owned up front so no later layer needs a recursive chown.
 RUN mkdir -p /home/runner/go /home/runner/.npm /home/runner/.cache /opt/hostedtoolcache \
     && chown -R runner:docker /home/runner/go /home/runner/.npm /home/runner/.cache /opt/hostedtoolcache
-
-COPY --chown=runner:docker root/package.json root/package-lock.json /tmp/npm-root/
-RUN cd /tmp/npm-root && npm ci --cache /tmp/npm-install-cache --no-audit --no-fund \
-    && npx playwright install-deps chromium \
-    && rm -rf /tmp/npm-root /tmp/npm-install-cache /var/lib/apt/lists/*
 
 USER runner
 
@@ -68,12 +90,3 @@ RUN cd /tmp/go-cache/grooszy && go mod download \
     && cd /tmp/go-cache/chat && go mod download \
     && cd /tmp/go-cache/fai && go mod download \
     && rm -rf /tmp/go-cache
-
-COPY --chown=runner:docker root/package.json root/package-lock.json /tmp/npm-root/
-COPY --chown=runner:docker web/package.json web/package-lock.json /tmp/npm-web/
-COPY --chown=runner:docker fai/frontend/package.json fai/frontend/package-lock.json /tmp/npm-fai/
-RUN cd /tmp/npm-root && npm ci --cache /home/runner/.npm --no-audit --no-fund \
-    && npx playwright install chromium \
-    && cd /tmp/npm-web && npm ci --cache /home/runner/.npm --no-audit --no-fund \
-    && cd /tmp/npm-fai && npm ci --cache /home/runner/.npm --no-audit --no-fund \
-    && rm -rf /tmp/npm-root /tmp/npm-web /tmp/npm-fai

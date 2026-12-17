@@ -7,6 +7,11 @@ on:
         description: Rebuild even if nothing changed
         type: boolean
         default: false
+      builder:
+        description: Build here in the cluster, or on a GitHub-hosted runner
+        type: choice
+        options: [in-cluster, hosted]
+        default: in-cluster
   schedule:
     - cron: "0 3 * * 1"
   push:
@@ -115,11 +120,15 @@ jobs:
           retention-days: 1
 
   build:
+    # In-cluster by default: the runner has privileged dind and reaches Harbor
+    # over the LAN, so the image never leaves the house. The hosted path still
+    # exists for comparison and pushes to GHCR, which finish then mirrors.
     needs: check
     if: needs.check.outputs.changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.builder == 'hosted' && 'ubuntu-latest' || 'arc-runner-homelab' }}
     outputs:
       digest: ${{ steps.build.outputs.digest }}
+      registry: ${{ steps.target.outputs.registry }}
     steps:
       - uses: actions/checkout@v5
 
@@ -181,13 +190,38 @@ jobs:
             echo "BASE_IMAGE=$BASE_IMAGE"
           } >> "$GITHUB_ENV"
 
-      - uses: docker/setup-buildx-action@v4
+      - name: Choose target registry
+        id: target
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.builder }}" = "hosted" ]; then
+            echo "registry=ghcr.io/alialjaffer" >> "$GITHUB_OUTPUT"
+          else
+            echo "registry=harbor.alialjaffer.com/mirror" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: docker/login-action@v4
+        if: inputs.builder != 'hosted'
+        with:
+          registry: harbor.alialjaffer.com
+          username: ${{ secrets.HARBOR_USERNAME }}
+          password: ${{ secrets.HARBOR_PASSWORD }}
+
+      - uses: docker/login-action@v4
+        if: inputs.builder == 'hosted'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Use the runner's dind
+        if: inputs.builder != 'hosted'
+        run: |
+          set -euo pipefail
+          docker version
+
+      - uses: docker/setup-buildx-action@v4
+        if: inputs.builder == 'hosted'
 
       - name: Build and push
         id: build
@@ -207,21 +241,19 @@ jobs:
             KUBECTL_VERSION=${{ env.KUBECTL_VERSION }}
             KUBECTL_SHA256=${{ env.KUBECTL_SHA256 }}
           tags: |
-            ghcr.io/alialjaffer/runner-toolchain:${{ github.sha }}
-          cache-from: type=registry,ref=ghcr.io/alialjaffer/runner-toolchain:buildcache
-          cache-to: type=registry,ref=ghcr.io/alialjaffer/runner-toolchain:buildcache,mode=max
+            ${{ steps.target.outputs.registry }}/runner-toolchain:${{ github.sha }}
+          cache-from: type=registry,ref=${{ steps.target.outputs.registry }}/runner-toolchain:buildcache
+          cache-to: type=registry,ref=${{ steps.target.outputs.registry }}/runner-toolchain:buildcache,mode=max
 
-  mirror:
-    needs: build
+  finish:
+    # Mirrors only when the image was built on a hosted runner; in-cluster builds
+    # are already in Harbor. Then smoke tests the Harbor copy and writes the
+    # digest into the runner sets, the warmer, and versions.lock.
+    needs: [check, build]
+    if: needs.check.outputs.changed == 'true'
     runs-on: arc-runner-homelab
     steps:
       - uses: actions/checkout@v5
-
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: docker/login-action@v4
         with:
@@ -229,18 +261,27 @@ jobs:
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
 
+      - uses: docker/login-action@v4
+        if: inputs.builder == 'hosted'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: actions/download-artifact@v7
         with:
           name: desired-env
           path: .
 
       - name: Install crane
+        if: inputs.builder == 'hosted'
         run: |
           set -euo pipefail
           GOBIN="$RUNNER_TEMP/bin" go install github.com/google/go-containerregistry/cmd/crane@v0.22.1
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
       - name: Mirror GHCR to Harbor
+        if: inputs.builder == 'hosted'
         env:
           SOURCE: ghcr.io/alialjaffer/runner-toolchain@${{ needs.build.outputs.digest }}
           DEST: harbor.alialjaffer.com/mirror/runner-toolchain:${{ github.sha }}
@@ -249,14 +290,17 @@ jobs:
           bash .github/scripts/mirror-image.sh "$SOURCE" "$DEST"
 
       - name: Smoke test
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
         run: |
           set -euo pipefail
-          image="harbor.alialjaffer.com/mirror/runner-toolchain@${{ needs.build.outputs.digest }}"
+          image="harbor.alialjaffer.com/mirror/runner-toolchain@$DIGEST"
           docker run --rm --entrypoint bash "$image" -lc '
             set -e
             go version
             node --version
             gh --version
+            kubectl version --client
             gcc --version | head -1
             python3 --version
             test -d /home/runner/.cache/ms-playwright

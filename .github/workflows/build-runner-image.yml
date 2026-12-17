@@ -285,6 +285,9 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
+          echo "--- egress IP"
+          curl -s -m 15 https://api.ipify.org || true
+          echo
           echo "--- DNS"
           getent hosts harbor-push.alialjaffer.com || true
           echo "--- anonymous ping (expect 401 from Harbor)"

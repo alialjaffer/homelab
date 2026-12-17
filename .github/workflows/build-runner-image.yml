@@ -145,7 +145,7 @@ jobs:
   build:
     # In-cluster by default: the runner has privileged dind and reaches Harbor
     # over the LAN, so the image never leaves the house. The hosted path still
-    # exists for comparison and pushes to GHCR, which finish then mirrors.
+    # exists for comparison: it reaches Harbor through the tunnel route.
     needs: check
     if: needs.check.outputs.changed == 'true'
     runs-on: ${{ inputs.builder == 'hosted' && 'ubuntu-latest' || 'arc-runner-homelab' }}
@@ -231,7 +231,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "${{ inputs.builder }}" = "hosted" ]; then
-            echo "registry=ghcr.io/alialjaffer" >> "$GITHUB_OUTPUT"
+            echo "registry=harbor-push.alialjaffer.com/mirror" >> "$GITHUB_OUTPUT"
           else
             echo "registry=harbor.alialjaffer.com/mirror" >> "$GITHUB_OUTPUT"
           fi
@@ -242,9 +242,8 @@ jobs:
           set -euo pipefail
           docker version
 
-      # The hosted path pushes to GHCR with the workflow token; the in-cluster
-      # path pushes to Harbor. Both go through the same composite action so the
-      # action pins stay in one file.
+      # Both paths push to Harbor: in-cluster over the LAN, hosted through the
+      # tunnel. Same composite action, so the action pins stay in one file.
       - name: Build and push to Harbor
         if: inputs.builder != 'hosted'
         id: build
@@ -267,12 +266,15 @@ jobs:
           registry-username: ${{ secrets.HARBOR_USERNAME }}
           registry-password: ${{ secrets.HARBOR_PASSWORD }}
 
-      - name: Build and push to GHCR
+      # A hosted runner cannot reach Harbor on the LAN, so it uses the tunnel
+      # route. Your line only receives the layers on this path, which is the
+      # fast direction for an LTE uplink.
+      - name: Build and push through the tunnel
         if: inputs.builder == 'hosted'
         id: build-hosted
         uses: ./.github/actions/build-push-image
         with:
-          image: ghcr.io/alialjaffer/runner-toolchain
+          image: harbor-push.alialjaffer.com/mirror/runner-toolchain
           tag: ${{ github.sha }}
           context: ${{ env.CONTEXT }}
           file: ${{ env.DOCKERFILE }}
@@ -283,14 +285,13 @@ jobs:
             GH_VERSION=${{ env.GH_VERSION }}
             KUBECTL_VERSION=${{ env.KUBECTL_VERSION }}
             KUBECTL_SHA256=${{ env.KUBECTL_SHA256 }}
-          registry: ghcr.io
-          registry-username: ${{ github.actor }}
-          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          registry: harbor-push.alialjaffer.com
+          registry-username: ${{ secrets.HARBOR_PUSH_USERNAME }}
+          registry-password: ${{ secrets.HARBOR_PUSH_PASSWORD }}
 
   finish:
-    # Mirrors only when the image was built on a hosted runner; in-cluster builds
-    # are already in Harbor. Then smoke tests the Harbor copy and writes the
-    # digest into the runner sets, the warmer, and versions.lock.
+    # Both builders push straight to Harbor, so there is nothing to mirror. This
+    # job writes the digest into the runner sets, the warmer, and versions.lock.
     needs: [check, build]
     if: needs.check.outputs.changed == 'true'
     runs-on: arc-runner-homelab
@@ -303,33 +304,10 @@ jobs:
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
 
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        if: inputs.builder == 'hosted'
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: desired-env
           path: .
-
-      - name: Install crane
-        if: inputs.builder == 'hosted'
-        run: |
-          set -euo pipefail
-          GOBIN="$RUNNER_TEMP/bin" go install github.com/google/go-containerregistry/cmd/crane@v0.22.1
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-
-      - name: Mirror GHCR to Harbor
-        if: inputs.builder == 'hosted'
-        env:
-          SOURCE: ghcr.io/alialjaffer/runner-toolchain@${{ needs.build.outputs.digest }}
-          DEST: harbor.alialjaffer.com/mirror/runner-toolchain:${{ github.sha }}
-        run: |
-          set -euo pipefail
-          bash .github/scripts/mirror-image.sh "$SOURCE" "$DEST"
 
       # In-cluster builds keep the image in the build job's dind, and docker run
       # is not safe here because Harbor reads cost the same as a push on an LTE

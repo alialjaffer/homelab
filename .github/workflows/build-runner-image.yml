@@ -269,8 +269,20 @@ jobs:
       # A hosted runner cannot reach Harbor on the LAN, so it uses the tunnel
       # route. Your line only receives the layers on this path, which is the
       # fast direction for an LTE uplink.
+      # The runner resolves this hostname to IPv6 first, and an edge challenge
+      # still applies to that family, so pin the client to IPv4 where the tunnel
+      # answers with Harbor's own 401 and a working push scope.
+
+      - name: Prefer IPv4 for the push endpoint
+        if: inputs.builder == 'hosted'
+        run: |
+          set -euo pipefail
+          echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf >/dev/null
+          getent ahostsv4 harbor-push.alialjaffer.com | head -2
+
       - name: Diagnose the push endpoint
         if: inputs.builder == 'hosted'
+        continue-on-error: true
         run: |
           set -euo pipefail
           echo "--- DNS"
@@ -281,15 +293,6 @@ jobs:
           curl -s -o /dev/null -m 20 -u "${{ secrets.HARBOR_PUSH_USERNAME }}:${{ secrets.HARBOR_PUSH_PASSWORD }}" \
             -w "auth ping: %{http_code}\n" https://harbor-push.alialjaffer.com/v2/ || true
 
-      # The runner resolves this hostname to IPv6 first, and an edge challenge
-      # still applies to that family, so pin the client to IPv4 where the tunnel
-      # answers with Harbor's own 401 and a working push scope.
-      - name: Prefer IPv4 for the push endpoint
-        if: inputs.builder == 'hosted'
-        run: |
-          set -euo pipefail
-          echo 'precedence ::ffff:0:0/96 100' | sudo tee -a /etc/gai.conf >/dev/null
-          getent ahostsv4 harbor-push.alialjaffer.com | head -2
 
       - name: Build and push through the tunnel
         if: inputs.builder == 'hosted'

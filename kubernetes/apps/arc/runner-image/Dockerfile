@@ -49,7 +49,7 @@ RUN chmod 0755 /usr/local/bin/fetch-artifact.sh
 
 RUN --mount=type=secret,id=r2 \
     ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \
-    sh -ec 'fetch-artifact.sh go.tgz /tmp/go.tgz; tar -C /usr/local -xzf /tmp/go.tgz; rm -f /tmp/go.tgz; rm -rf /usr/local/go/test /usr/local/go/doc'
+    sh -ec 'DEBUG_FETCH=1 fetch-artifact.sh go.tgz /tmp/go.tgz; tar -C /usr/local -xzf /tmp/go.tgz; rm -f /tmp/go.tgz; rm -rf /usr/local/go/test /usr/local/go/doc'
 
 RUN --mount=type=secret,id=r2 \
     ARTIFACT_BASE=${ARTIFACT_BASE} PARTS=${PARTS} R2_BUCKET=${R2_BUCKET} \

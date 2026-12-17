@@ -17,6 +17,12 @@ AWS_SECRET_ACCESS_KEY=$(cut -d: -f2- "$cred" | tr -d '\r\n')
 AWS_REGION=auto
 export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_REGION
 
+if [ "${DEBUG_FETCH:-0}" = "1" ]; then
+    echo "debug: cred=$cred exists=$([ -f "$cred" ] && echo yes || echo no) bytes=$(wc -c < "$cred" 2>/dev/null || echo 0)"
+    echo "debug: keylen=${#AWS_ACCESS_KEY_ID} secretlen=${#AWS_SECRET_ACCESS_KEY}"
+    echo "debug: bucket=$R2_BUCKET base=$base"
+fi
+
 sums=$(aws --endpoint-url "$base" s3 cp "s3://$R2_BUCKET/runner-toolchain/SHA256SUMS" -)
 want=$(printf '%s\n' "$sums" | awk -v n="$name" '$2 == n {print $1}')
 [ -n "$want" ] || { echo "fetch-artifact: $name missing from SHA256SUMS" >&2; exit 1; }

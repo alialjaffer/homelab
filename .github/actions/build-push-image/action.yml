@@ -31,6 +31,10 @@ inputs:
     description: Cache image reference, defaults to the target image with a buildcache tag
     required: false
     default: ""
+  no-cache:
+    description: Bypass the buildkit layer cache
+    required: false
+    default: "false"
   secret-value:
     description: Value passed to the build as the buildkit secret "r2" (key:secret)
     required: false
@@ -97,5 +101,6 @@ runs:
         build-args: ${{ inputs.build-args }}
         tags: ${{ inputs.image }}:${{ inputs.tag }}
         secrets: ${{ inputs.secret-value != '' && format('r2={0}', inputs.secret-value) || '' }}
+        no-cache: ${{ inputs.no-cache }}
         cache-from: type=registry,ref=${{ steps.meta.outputs.cache_ref }}
         cache-to: type=registry,ref=${{ steps.meta.outputs.cache_ref }},mode=${{ steps.meta.outputs.cache_mode }}

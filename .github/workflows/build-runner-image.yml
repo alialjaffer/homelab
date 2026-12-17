@@ -17,6 +17,7 @@ on:
   push:
     paths:
       - "kubernetes/apps/arc/runner-image/**"
+      - "versions.env"
       - ".github/workflows/build-runner-image.yml"
       - ".github/scripts/mirror-image.sh"
 
@@ -64,7 +65,7 @@ jobs:
       - name: Resolve versions and hashes
         run: |
           set -euo pipefail
-          source kubernetes/apps/arc/runner-image/versions.env
+          source versions.env
           maxgo=$(find apps -name go.mod -print0 | xargs -0 grep -h '^go ' | awk '{print $2}' | sort -V | tail -1)
           echo "Image Go=$GO_VERSION, highest repo go directive=$maxgo"
           if [ "$(printf '%s\n%s\n' "$GO_VERSION" "$maxgo" | sort -V | tail -1)" != "$GO_VERSION" ]; then
@@ -101,15 +102,15 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ ! -f kubernetes/apps/arc/runner-image/versions.lock ]; then
+          if [ ! -f versions.lock ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if diff -q desired.env kubernetes/apps/arc/runner-image/versions.lock >/dev/null; then
+          if diff -q desired.env versions.lock >/dev/null; then
             echo "No version, Dockerfile, base-image or lockfile changes; skipping."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
-            diff -u kubernetes/apps/arc/runner-image/versions.lock desired.env || true
+            diff -u versions.lock desired.env || true
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -315,7 +316,7 @@ jobs:
           DIGEST: ${{ needs.build.outputs.digest }}
         run: |
           set -euo pipefail
-          cp desired.env kubernetes/apps/arc/runner-image/versions.lock
+          cp desired.env versions.lock
           for f in kubernetes/argocd/apps/workloads/arc-runner-*.yaml kubernetes/apps/arc/toolchain-warmer.yaml; do
             [ -f "$f" ] || continue
             sed -i -E "s|(harbor\.alialjaffer\.com/mirror/runner-toolchain)@sha256:[0-9a-f]{64}|\1@${DIGEST}|g" "$f"
@@ -323,7 +324,7 @@ jobs:
 
           git config user.name "runner-image-bot"
           git config user.email "runner-image-bot@users.noreply.github.com"
-          git add kubernetes/apps/arc/runner-image/versions.lock \
+          git add versions.lock \
             kubernetes/argocd/apps/workloads/arc-runner-*.yaml \
             kubernetes/apps/arc/toolchain-warmer.yaml
           if git diff --cached --quiet; then

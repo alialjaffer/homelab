@@ -18,11 +18,15 @@ on GitHub-hosted runners because it needs macOS/Windows).
 
 ## Toolchain image
 
-`runner-image/` holds the Dockerfile, `versions.env` and the build script.
+`runner-image/` holds the Dockerfile and the emergency build script. The pinned
+toolchain versions live at the repo root in `versions.env`, with the last built
+state in `versions.lock`, so a version bump is a one-file edit at the top of the
+repo rather than a hunt through `kubernetes/`.
+
 The image is based on the mirrored `actions-runner` digest and adds Go, Node,
-Python, gcc/libc6-dev, `gh`, Playwright Chromium + deps, fakeroot/rpm for fai's
-future Linux release packaging, and warm Go/npm caches. It also creates the
-writable `/opt/hostedtoolcache` the runner expects.
+Python, gcc/libc6-dev, `gh`, `kubectl`, Playwright Chromium + deps, fakeroot/rpm
+for fai's future Linux release packaging, and warm Go/npm caches. It also creates
+the writable `/opt/hostedtoolcache` the runner expects.
 
 The runner apps reference the image **by digest** (Harbor tags are not relied
 on). `toolchain-warmer.yaml` runs the same image/digest with `sleep` on every
@@ -31,10 +35,11 @@ worker so a fresh runner pod never pulls 6.5 GB on demand.
 ### Updating it
 
 `.github/workflows/build-runner-image.yml` (GitHub-hosted, not ARC) runs on
-`runner-image/**` changes, weekly, or manually:
+`versions.env` or `runner-image/**` changes, weekly, or manually:
 
 1. Checks out the homelab + the three app repos (GitHub App token).
-2. Resolves the desired versions/hashes into `desired.env`: `versions.env`, the
+2. Resolves the desired versions/hashes into `desired.env`: `versions.env` at the
+   repo root, the
    Dockerfile hash, the base image digest, and the app `go.mod`/`go.sum`/
    `package-lock.json` hashes.
 3. Compares `desired.env` with `versions.lock`. If nothing changed, the build is

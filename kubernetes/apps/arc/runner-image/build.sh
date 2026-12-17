@@ -2,7 +2,7 @@
 # Emergency local rebuild. The normal path is .github/workflows/build-runner-image.yml.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-source "$here/versions.env"
+source "$here/../../../versions.env"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 printf '%s\n' grooszy chat-gateway fai \
@@ -19,5 +19,7 @@ docker build --platform linux/amd64 --provenance=false --sbom=false \
   --build-arg GO_VERSION="$GO_VERSION" \
   --build-arg NODE_VERSION="$NODE_VERSION" \
   --build-arg GH_VERSION="$GH_VERSION" \
+  --build-arg KUBECTL_VERSION="$KUBECTL_VERSION" \
+  --build-arg KUBECTL_SHA256="$KUBECTL_SHA256" \
   -t "$IMAGE_REPO:local" "$tmp/context" -f "$here/Dockerfile"
 echo "Built $IMAGE_REPO:local"

@@ -6,12 +6,15 @@ USER root
 ARG GO_VERSION=1.27.3
 ARG NODE_VERSION=22.23.4
 ARG GH_VERSION=2.103.3
+ARG KUBECTL_VERSION=1.36.2
+ARG KUBECTL_SHA256=1e9045ec32bea85da43de85f0065358529ea7c7a152eca78154fba5b58c27d82
 
 LABEL org.opencontainers.image.title="homelab ARC toolchain" \
-      org.opencontainers.image.description="actions-runner with Go, Node, Python, gcc, Playwright and gh" \
+      org.opencontainers.image.description="actions-runner with Go, Node, Python, gcc, Playwright, gh and kubectl" \
       io.homelab.toolchain.go="${GO_VERSION}" \
       io.homelab.toolchain.node="${NODE_VERSION}" \
-      io.homelab.toolchain.gh="${GH_VERSION}"
+      io.homelab.toolchain.gh="${GH_VERSION}" \
+      io.homelab.toolchain.kubectl="${KUBECTL_VERSION}"
 
 ENV GOPATH=/home/runner/go \
     GOMODCACHE=/home/runner/go/pkg/mod \
@@ -40,6 +43,12 @@ RUN curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_$
     && tar -C /tmp -xzf /tmp/gh.tgz \
     && install -m 0755 "/tmp/gh_${GH_VERSION}_linux_amd64/bin/gh" /usr/local/bin/gh \
     && rm -rf /tmp/gh.tgz "/tmp/gh_${GH_VERSION}_linux_amd64"
+
+# kubectl talks to the cluster API for the jobs that have to reach it from a
+# runner (agent config sync). The version tracks the control plane minor.
+RUN curl -fsSL "https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/amd64/kubectl" -o /usr/local/bin/kubectl \
+    && echo "${KUBECTL_SHA256}  /usr/local/bin/kubectl" | sha256sum -c - \
+    && chmod 0755 /usr/local/bin/kubectl
 
 # Created and owned up front so no later layer needs a recursive chown.
 RUN mkdir -p /home/runner/go /home/runner/.npm /home/runner/.cache /opt/hostedtoolcache \

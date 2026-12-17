@@ -1,0 +1,36 @@
+# Overlay image: adds cluster tooling on top of the toolchain image already in
+# Harbor. Use this for routine rebuilds. It never touches the internet for Go,
+# Node, Playwright or gh, because those layers are already in the base.
+#
+# The full Dockerfile stays for the periodic refresh that picks up a new
+# upstream actions-runner, at which point Go/Node/gh are downloaded again.
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+
+USER root
+
+ARG KUBECTL_VERSION=1.36.2
+ARG KUBECTL_SHA256=1e9045ec32bea85da43de85f0065358529ea7c7a152eca78154fba5b58c27d82
+
+LABEL org.opencontainers.image.title="homelab ARC toolchain" \
+      io.homelab.toolchain.kubectl="${KUBECTL_VERSION}"
+
+# A single stream from dl.k8s.io manages about 0.2 MB/s on an LTE uplink, so the
+# binary is fetched as parallel ranges, which measured 2.6 MB/s.
+RUN set -eux; \
+    url="https://dl.k8s.io/release/v${KUBECTL_VERSION}/bin/linux/amd64/kubectl"; \
+    size=$(curl -fsSLI "$url" | awk 'tolower($0) ~ /^content-length:/ {gsub("\r",""); print $2}' | tail -1); \
+    parts=6; chunk=$(( (size + parts - 1) / parts )); \
+    for i in $(seq 0 $((parts - 1))); do \
+        s=$((i * chunk)); e=$((s + chunk - 1)); \
+        [ "$s" -ge "$size" ] && break; \
+        [ "$e" -ge "$size" ] && e=$((size - 1)); \
+        curl -fsSL -r "$s-$e" "$url" -o "/tmp/kubectl.part$i" & \
+    done; \
+    wait; \
+    cat /tmp/kubectl.part* > /usr/local/bin/kubectl; \
+    echo "${KUBECTL_SHA256}  /usr/local/bin/kubectl" | sha256sum -c -; \
+    chmod 0755 /usr/local/bin/kubectl; \
+    rm -f /tmp/kubectl.part*
+
+USER runner

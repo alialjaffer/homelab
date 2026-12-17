@@ -12,6 +12,13 @@ on:
         type: choice
         options: [in-cluster, hosted]
         default: in-cluster
+      mode:
+        description: >-
+          overlay adds new tooling on top of the image already in Harbor (fast,
+          no toolchain download); full rebuilds from the upstream actions-runner
+        type: choice
+        options: [overlay, full]
+        default: overlay
   schedule:
     - cron: "0 3 * * 1"
   push:
@@ -63,6 +70,8 @@ jobs:
           path: apps/fai
 
       - name: Resolve versions and hashes
+        env:
+          MODE: ${{ inputs.mode || 'overlay' }}
         run: |
           set -euo pipefail
           source versions.env
@@ -73,7 +82,18 @@ jobs:
             exit 1
           fi
 
-          dockerfile_sha=$(sha256sum kubernetes/apps/arc/runner-image/Dockerfile | awk '{print $1}')
+          mode="${MODE:-overlay}"
+          if [ "$mode" = "full" ]; then
+            dockerfile=kubernetes/apps/arc/runner-image/Dockerfile
+            base=$UPSTREAM_BASE
+          else
+            dockerfile=kubernetes/apps/arc/runner-image/Dockerfile.overlay
+            base=$OVERLAY_BASE
+          fi
+          echo "Mode=$mode, Dockerfile=$dockerfile"
+
+          dockerfile_sha=$(sha256sum "$dockerfile" | awk '{print $1}')
+          lock_hash=overlay
           lock_hash=$(sha256sum \
             apps/grooszy/go.mod apps/grooszy/go.sum \
             apps/grooszy/package.json apps/grooszy/package-lock.json \
@@ -89,7 +109,9 @@ jobs:
             echo "GH_VERSION=$GH_VERSION"
             echo "KUBECTL_VERSION=$KUBECTL_VERSION"
             echo "KUBECTL_SHA256=$KUBECTL_SHA256"
-            echo "BASE_IMAGE=$BASE_IMAGE"
+            echo "MODE=$mode"
+            echo "DOCKERFILE=$dockerfile"
+            echo "BASE_IMAGE=$base"
             echo "DOCKERFILE_SHA=$dockerfile_sha"
             echo "LOCK_HASH=$lock_hash"
           } > desired.env
@@ -189,6 +211,7 @@ jobs:
             echo "KUBECTL_VERSION=$KUBECTL_VERSION"
             echo "KUBECTL_SHA256=$KUBECTL_SHA256"
             echo "BASE_IMAGE=$BASE_IMAGE"
+            echo "DOCKERFILE=$DOCKERFILE"
           } >> "$GITHUB_ENV"
 
       - name: Choose target registry
@@ -218,7 +241,7 @@ jobs:
           image: harbor.alialjaffer.com/mirror/runner-toolchain
           tag: ${{ github.sha }}
           context: ${{ env.CONTEXT }}
-          file: kubernetes/apps/arc/runner-image/Dockerfile
+          file: ${{ env.DOCKERFILE }}
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}
             GO_VERSION=${{ env.GO_VERSION }}
@@ -237,7 +260,7 @@ jobs:
           image: ghcr.io/alialjaffer/runner-toolchain
           tag: ${{ github.sha }}
           context: ${{ env.CONTEXT }}
-          file: kubernetes/apps/arc/runner-image/Dockerfile
+          file: ${{ env.DOCKERFILE }}
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}
             GO_VERSION=${{ env.GO_VERSION }}

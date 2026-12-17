@@ -26,7 +26,7 @@ spec:
           spec:
             initContainers:
               - name: init-dind-externals
-                image: harbor.alialjaffer.com/mirror/runner-toolchain@sha256:7e9ec3de48cddc5ad2985ecfd7db6269d872dac8b03a7dfe0f46b8df122cecf7
+                image: harbor.alialjaffer.com/mirror/runner-toolchain@sha256:1890f54853888f8fed2281d5fedd1c01504a429855f428f81f99f4520a4ad5e4
                 command: ["cp"]
                 args: ["-r", "/home/runner/externals/.", "/home/runner/tmpDir/"]
                 volumeMounts:
@@ -34,7 +34,7 @@ spec:
                     mountPath: /home/runner/tmpDir
             containers:
               - name: runner
-                image: harbor.alialjaffer.com/mirror/runner-toolchain@sha256:7e9ec3de48cddc5ad2985ecfd7db6269d872dac8b03a7dfe0f46b8df122cecf7
+                image: harbor.alialjaffer.com/mirror/runner-toolchain@sha256:1890f54853888f8fed2281d5fedd1c01504a429855f428f81f99f4520a4ad5e4
                 command: ["/home/runner/run.sh"]
                 env:
                   - name: DOCKER_HOST

@@ -324,7 +324,9 @@ jobs:
           DEST: harbor.alialjaffer.com/mirror/runner-toolchain:${{ github.sha }}
         run: |
           set -euo pipefail
-          bash .github/scripts/mirror-image.sh -j 16 "$SOURCE" "$DEST"
+          MIRROR_DEST_USER="${{ secrets.HARBOR_USERNAME }}" \
+          MIRROR_DEST_PASS="${{ secrets.HARBOR_PASSWORD }}" \
+          bash .github/scripts/mirror-image.sh -j 16 -s "$SOURCE" "$DEST"
 
       # In-cluster builds keep the image in the build job's dind, and docker run
       # is not safe here because Harbor reads cost the same as a push on an LTE

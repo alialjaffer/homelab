@@ -4,12 +4,13 @@
 #   -j  maximum open connections: range parts per large layer, batch size for small layers (default 8)
 #   -d  work directory; kept, and reused to resume (default: temp dir, removed after push)
 #   -n  download and verify only, do not push
+#   -s  skip blobs the destination already holds (needs MIRROR_DEST_USER/PASS)
 # Needs crane, curl, jq. The source must allow anonymous pulls.
 set -euo pipefail
 
-platform=linux/amd64 parts=8 dir="" push=1 keep=0
-while getopts p:j:d:n o; do
-  case $o in p) platform=$OPTARG ;; j) parts=$OPTARG ;; d) dir=$OPTARG; keep=1 ;; n) push=0 ;; *) exit 2 ;; esac
+platform=linux/amd64 parts=8 dir="" push=1 keep=0 skip_existing=0
+while getopts p:j:d:ns o; do
+  case $o in p) platform=$OPTARG ;; j) parts=$OPTARG ;; d) dir=$OPTARG; keep=1 ;; n) push=0 ;; s) skip_existing=1 ;; *) exit 2 ;; esac
 done
 shift $((OPTIND - 1))
 [ $# -eq 2 ] || { sed -n '2,7p' "$0" >&2; exit 2; }
@@ -32,6 +33,30 @@ esac
 repo=${rest%@*}
 repo=${repo%:*}
 blob_url() { echo "https://$api/v2/$repo/blobs/$1"; }
+
+# Destination side, so a rebuild only transfers layers Harbor does not already
+# hold. Blobs are content addressed and shared across tags in a project, so an
+# unchanged base image is skipped even though every build uses a new tag.
+dfirst=""
+[ "${dst#*/}" != "$dst" ] && dfirst=${dst%%/*}
+case $dfirst in
+  *.* | *:* | localhost) dreg=$dfirst dapi=$dfirst drest=${dst#*/} ;;
+  *) dreg=docker.io dapi=registry-1.docker.io drest=$dst ;;
+esac
+drepo=${drest%@*}
+drepo=${drepo%:*}
+dest_token=""
+if [ "$skip_existing" -eq 1 ] && [ -n "${MIRROR_DEST_USER:-}" ]; then
+  dest_token=$(curl -s -u "$MIRROR_DEST_USER:$MIRROR_DEST_PASS" \
+    "https://$dapi/service/token?service=$dreg-registry&scope=repository:$drepo:pull" \
+    | jq -r '.token // empty' || true)
+  [ -n "$dest_token" ] || { echo "warning: no destination token, copying everything" >&2; skip_existing=0; }
+fi
+dest_has() {
+  [ "$skip_existing" -eq 1 ] || return 1
+  [ "$(curl -s -o /dev/null -w '%{http_code}' -I -H "Authorization: Bearer $dest_token" \
+      "https://$dapi/v2/$drepo/blobs/$1")" = 200 ]
+}
 
 # ghcr omits the challenge header on HEAD, so probe with GET.
 challenge=$(curl -s -o /dev/null -D - "https://$api/v2/" | tr -d '\r' | grep -i '^www-authenticate:' || true)
@@ -65,6 +90,11 @@ fetch_range() {
 fetch_blob() {
   local digest=$1 size=$2 f="$dir/blobs/sha256/${1#sha256:}" n chunk s e i pids=()
   if [ -f "$f" ] && [ "sha256:$(sha256 "$f")" = "$digest" ]; then return 0; fi
+  # The config blob is small and crane wants it on hand for the push, so only
+  # layers are skippable.
+  if [ "$digest" != "$config_digest" ] && dest_has "$digest"; then
+    log "skip $digest (already in the destination)"; return 0
+  fi
   rm -f "$f"
   n=1
   [ "$size" -ge "$large" ] && n=$parts
@@ -89,6 +119,7 @@ mdig=$(crane digest --platform "$platform" "$src")
 mfile="$dir/blobs/sha256/${mdig#sha256:}"
 crane manifest --platform "$platform" "$src" >"$mfile"
 [ "sha256:$(sha256 "$mfile")" = "$mdig" ] || { echo "manifest digest mismatch" >&2; exit 1; }
+config_digest=$(jq -r '.config.digest' "$mfile")
 total=$(jq '[.config.size, .layers[].size] | add' "$mfile")
 log "$src ($platform): $(jq '.layers | length' "$mfile") layers, $((total / 1048576)) MB"
 

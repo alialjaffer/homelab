@@ -17,7 +17,7 @@ spec:
       valuesObject:
         githubConfigUrl: https://github.com/aliAljaffer/homelab
         githubConfigSecret: github-app
-        minRunners: 0
+        minRunners: 1
         maxRunners: 1
         controllerServiceAccount:
           namespace: arc-systems

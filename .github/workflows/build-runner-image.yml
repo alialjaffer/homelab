@@ -348,11 +348,20 @@ jobs:
           DIGEST: ${{ needs.build.outputs.digest }}
         run: |
           set -euo pipefail
-          cp desired.env versions.lock
-          for f in kubernetes/argocd/apps/workloads/arc-runner-*.yaml kubernetes/apps/arc/toolchain-warmer.yaml; do
-            [ -f "$f" ] || continue
-            sed -i -E "s|(harbor\.alialjaffer\.com/mirror/runner-toolchain)@sha256:[0-9a-f]{64}|\1@${DIGEST}|g" "$f"
-          done
+          # The edits below are idempotent, so a rejected push re-applies them on
+          # top of fresh main instead of rebasing a commit, which used to conflict
+          # whenever someone touched the same lines.
+          apply() {
+            cp desired.env versions.lock
+            for f in kubernetes/argocd/apps/workloads/arc-runner-*.yaml kubernetes/apps/arc/toolchain-warmer.yaml; do
+              [ -f "$f" ] || continue
+              sed -i -E "s|(harbor\.alialjaffer\.com/mirror/runner-toolchain)@sha256:[0-9a-f]{64}|\1@${DIGEST}|g" "$f"
+            done
+            git add versions.lock \
+              kubernetes/argocd/apps/workloads/arc-runner-*.yaml \
+              kubernetes/apps/arc/toolchain-warmer.yaml
+          }
+          apply
 
           git config user.name "runner-image-bot"
           git config user.email "runner-image-bot@users.noreply.github.com"
@@ -364,10 +373,18 @@ jobs:
             exit 0
           fi
           git commit -m "arc: bump runner toolchain image to ${DIGEST:0:12} [skip ci]"
-          for _ in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             if git push; then
               exit 0
             fi
-            git pull --rebase origin main
+            sleep $((attempt * 3))
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            apply
+            if git diff --cached --quiet; then
+              echo "Already current on main."
+              exit 0
+            fi
+            git commit -m "arc: bump runner toolchain image to ${DIGEST:0:12} [skip ci]"
           done
           exit 1

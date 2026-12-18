@@ -47,8 +47,12 @@ drepo=${drest%@*}
 drepo=${drepo%:*}
 dest_token=""
 if [ "$skip_existing" -eq 1 ] && [ -n "${MIRROR_DEST_USER:-}" ]; then
+  # Use the destination's own challenge rather than guessing its service name.
+  dchallenge=$(curl -s -o /dev/null -D - "https://$dapi/v2/" | tr -d '\r' | grep -i '^www-authenticate:' || true)
+  drealm=$(sed -n 's/.*realm="\([^"]*\)".*/\1/p' <<<"$dchallenge")
+  dservice=$(sed -n 's/.*service="\([^"]*\)".*/\1/p' <<<"$dchallenge")
   dest_token=$(curl -s -u "$MIRROR_DEST_USER:$MIRROR_DEST_PASS" \
-    "https://$dapi/service/token?service=$dreg-registry&scope=repository:$drepo:pull" \
+    "$drealm?service=$dservice&scope=repository:$drepo:pull" \
     | jq -r '.token // empty' || true)
   [ -n "$dest_token" ] || { echo "warning: no destination token, copying everything" >&2; skip_existing=0; }
 fi

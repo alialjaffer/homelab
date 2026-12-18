@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: runner
-          image: harbor.alialjaffer.com/mirror/runner-toolchain@sha256:15d0f395274ca563128a350b04a254b506acda7fed85cf5c9985c46377e4b8d7
+          image: harbor.alialjaffer.com/mirror/runner-toolchain@sha256:312763ad3ad48763c7a453448afb29c2ef77773eb7909f7694b65df91696b113
           command: ["sleep", "infinity"]
           resources:
             requests:

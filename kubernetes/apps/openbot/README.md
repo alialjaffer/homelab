@@ -6,7 +6,7 @@ volume, account, and provider sign-ins. One writer per volume.
 
 ## Shape
 
-- `statefulset.yaml` and `statefulset-work.yaml` run the pinned `v0.93.0` image as UID/GID 1000
+- `statefulset.yaml` and `statefulset-work.yaml` run the pinned `v0.94.0` image as UID/GID 1000
   with the custom `openbot.json` seccomp profile, a 1 GiB memory-backed `/dev/shm`, and a 60 second
   stop grace period. Preferred anti-affinity keeps the two pods on different nodes.
 - `pvc.yaml` and `pvc-work.yaml` are separate 100 GiB Longhorn volumes mounted at `/data`. The

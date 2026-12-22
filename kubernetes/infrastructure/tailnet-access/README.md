@@ -11,8 +11,6 @@ certificate plus a Tailscale Service that resolves inside the tailnet only:
 |---|---|---|
 | argocd-tailnet | `argocd.<tailnet>.ts.net` | `argocd/argocd-server:80` |
 | pihole-tailnet | `pihole.<tailnet>.ts.net` | `pihole/pihole-web:80` |
-| stremio-tailnet | `stremio.<tailnet>.ts.net` | `stremio/stremio:8099` |
-| nexotv-tailnet | `nexotv.<tailnet>.ts.net` | `stremio/nexotv:7000` |
 | minio-tailnet | `minio.<tailnet>.ts.net` | `catus-locatus/minio-svc:9001` |
 
 The Cilium Gateway keeps serving the same Services on `*.alialjaffer.com` for
@@ -47,15 +45,15 @@ Add an `Ingress` with `ingressClassName: tailscale`, the
 - Auto-approvers do not retroactively approve an advertisement that is already
   pending. After applying the policy, delete and recreate the `ProxyGroup` pods
   (`kubectl -n tailscale rollout restart statefulset/tailnet-ingress`) or approve
-  the five hosts in the console.
+  the four hosts in the console.
 - The OAuth client behind `operator-oauth` needs the `Services` write scope. If the
   group reports a provisioning error instead, remove the
   `tailscale.com/proxy-group` annotation as a fallback: the operator then creates a
   standalone proxy pod per Ingress, which needs no Services scope.
 - `tls.hosts` takes a DNS label, not a FQDN. The tailnet suffix comes from the
   tailnet itself.
-- A second hostname only works for apps that build URLs from the request. The five
-  here qualify: Argo CD, Pi-hole, Stremio, NexoTV, and the MinIO console use
+- A second hostname only works for apps that build URLs from the request. The four
+  here qualify: Argo CD, Pi-hole, and the MinIO console use
   relative paths and same-origin calls. Argo CD is the near miss: `argocd-cm` sets
   `url = https://argocd.alialjaffer.com`, which matters only for generated absolute
   links and for SSO redirects. Admin password login works over the ts.net name.

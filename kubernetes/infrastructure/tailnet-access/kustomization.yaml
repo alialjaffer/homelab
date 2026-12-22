@@ -5,5 +5,3 @@ resources:
   - proxygroup.yaml
   - ingress-argocd.yaml
   - ingress-pihole.yaml
-  - ingress-stremio.yaml
-  - ingress-nexotv.yaml

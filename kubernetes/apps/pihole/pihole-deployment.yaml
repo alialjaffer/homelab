@@ -46,7 +46,7 @@ spec:
             - name: ServerIP
               value: "192.168.8.153"
             - name: FTLCONF_dns_upstreams
-              value: "1.0.0.1;1.1.1.1"
+              value: "1.0.0.1"
             - name: FTLCONF_dns_listeningMode
               value: "ALL"
             - name: FTLCONF_dns_revServer_active

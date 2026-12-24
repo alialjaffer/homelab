@@ -52,7 +52,6 @@ spec:
               - matchPattern: "*"
     - toCIDR:
         - "1.0.0.1/32"
-        - "1.1.1.1/32"
       toPorts:
         - ports:
             - port: "53"

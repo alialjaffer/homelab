@@ -274,7 +274,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: cf3ib3yooms5ca
               title: High Temperature > 80°C
@@ -307,7 +307,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: ff3ib9gnzeubkc
               title: High Memory Usage > 85%
@@ -340,7 +340,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: vgfo0a3aomfu7l
               title: High Node Temperature (any sensor) > 90°C
@@ -373,7 +373,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: lg7a0af1byfaa
               title: Loki Logs Being Dropped (Alloy)
@@ -406,7 +406,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: lg7a0af1byfbb
               title: Loki Ingest Stalled
@@ -439,7 +439,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: lg7a0af1byfcc
               title: Loki Canary Missing Entries
@@ -472,7 +472,7 @@ grafana:
               execErrState: Error
               for: 5m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: lg7a0af1byfdd
               title: Loki Canary Query Failures
@@ -505,7 +505,7 @@ grafana:
               execErrState: Error
               for: 5m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
 kubelet:
   serviceMonitor:

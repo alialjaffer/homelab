@@ -219,7 +219,7 @@ grafana:
             - uid: homelab-webhook-01
               type: webhook
               settings:
-                url: http://alertmanager.monitoring.svc.cluster.local:9093/api/v2/alerts
+                url: http://kube-prometheus-alertmanager.monitoring.svc.cluster.local:9093/api/v2/alerts
                 httpMethod: POST
               disableResolveMessage: true
     policies.yaml:

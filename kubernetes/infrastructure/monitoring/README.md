@@ -83,10 +83,8 @@ Also swept and confirmed empty: every PV/Longhorn volume in the cluster (the
 Longhorn *local* snapshots (all from the current day — the RecurringJob does not
 keep old ones, only the backups listed above).
 
-The recovery itself is scripted and committed:
-`./thanos-recovery/` (block download → sparse-image extract via `debugfs` →
-`chunks`-first/`meta.json`-last upload, plus kopia-restore and soft-delete
-undelete helpers). See its README for the decision tree.
+The recovery scripts that used to live under `./thanos-recovery/` were removed
+when Thanos was dropped (`04faaff`).
 
 ```sh
 # minimal manual version, no cluster changes (reads the backupstore directly):

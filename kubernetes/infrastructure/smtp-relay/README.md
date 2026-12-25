@@ -63,7 +63,6 @@ to `smtp-relay.mail.svc.cluster.local:587` (no credentials):
 
 | Sender | Config |
 |---|---|
-| falcosidekick | `kubernetes/infrastructure/falco/values.yaml` |
 | Alertmanager | `kubernetes/infrastructure/monitoring/values.yaml` |
 | Grafana | `kubernetes/infrastructure/monitoring/values.yaml` |
 | ArgoCD Notifications | `kubernetes/bootstrap/argocd/values.yaml` |

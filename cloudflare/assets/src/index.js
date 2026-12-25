@@ -12,9 +12,9 @@ export default {
     const cacheKey = new Request(url.origin + url.pathname);
     const isCacheable = request.method === "GET";
 
-    const hit = await cache.match(cacheKey);
-    if (hit) {
-      return isCacheable ? hit : new Response(null, { status: hit.status, headers: hit.headers });
+    if (isCacheable) {
+      const hit = await cache.match(cacheKey);
+      if (hit) return hit;
     }
 
     const object =

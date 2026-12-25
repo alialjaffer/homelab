@@ -76,7 +76,7 @@ upload_block() {
   if [ ! -f "$d/meta.json" ] || [ ! -d "$d/chunks" ] || [ ! -f "$d/index" ]; then
     echo "  SKIP $u (incomplete locally)" >&2; echo bad; return
   fi
-  if gcloud storage ls "$BUCKET/$u/chunks/" >/dev/null 2>&1; then
+  if gcloud storage ls "$BUCKET/$u/meta.json" >/dev/null 2>&1; then
     echo "  skip $u (already in bucket)" >&2; echo skip; return
   fi
   if ! reason=$(validate_block "$d/index" "$d/chunks/000001" 2>&1); then

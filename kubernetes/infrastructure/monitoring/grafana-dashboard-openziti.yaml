@@ -534,7 +534,7 @@ data:
           "type": "stat"
         }
       ],
-      "refresh": "5m",
+      "refresh": "1m",
       "schemaVersion": 39,
       "tags": ["openziti", "ziti"],
       "templating": { "list": [] },

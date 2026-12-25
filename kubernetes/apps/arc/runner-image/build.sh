@@ -14,6 +14,7 @@ cp "$tmp/apps/fai/backend/go.mod" "$tmp/apps/fai/backend/go.sum" "$tmp/context/g
 cp "$tmp/apps/grooszy/package.json" "$tmp/apps/grooszy/package-lock.json" "$tmp/context/root/"
 cp "$tmp/apps/grooszy/web/package.json" "$tmp/apps/grooszy/web/package-lock.json" "$tmp/context/web/"
 cp "$tmp/apps/fai/frontend/package.json" "$tmp/apps/fai/frontend/package-lock.json" "$tmp/context/fai/frontend/"
+cp "$here/fetch-artifact.sh" "$tmp/context/"
 docker build --platform linux/amd64 --provenance=false --sbom=false \
   --build-arg BASE_IMAGE="$BASE_IMAGE" \
   --build-arg GO_VERSION="$GO_VERSION" \

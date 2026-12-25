@@ -10,7 +10,6 @@ these bullets capture the _why_ behind that ordering.
   ConfigMap edits for public routes. Needs the Gateway API CRDs
   (`gateway-api`, wave -5) and Cilium's GatewayClass (`cilium-config`, wave -1).
 - `cloudnative-pg.yaml`: needed before any Postgres Cluster CR (e.g. Keycloak's DB).
-- `falco.yaml`: needs `monitoring` (wave 0) synced first for the ServiceMonitor CRD.
 - `gateway-api.yaml`: CRDs must exist before Cilium's Gateway controller starts.
 - `harbor.yaml`: LAN pull-through cache; the Pi-hole record for
   `harbor.alialjaffer.com` and the node mirrors are described in
@@ -28,8 +27,6 @@ these bullets capture the _why_ behind that ordering.
 - `smtp-relay.yaml`: single rate-limited SMTP egress point for every
   email-emitting app (wave -1, before the senders in monitoring/falco/keycloak).
   See `kubernetes/infrastructure/smtp-relay/README.md`.
-- `thanos.yaml`: this app is store-gateway/compactor/querier only. The sidecar
-  itself runs inside Prometheus, configured in `monitoring/values.yaml`.
 - `tailscale-operator.yaml`: mounts the precreated `operator-oauth` Secret from
   `sealed-secrets` (wave -5). The Connector CRD ships in the same sync, hence
   `SkipDryRunOnMissingResource` on the Connector.

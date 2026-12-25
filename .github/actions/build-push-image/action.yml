@@ -101,6 +101,6 @@ runs:
         build-args: ${{ inputs.build-args }}
         tags: ${{ inputs.image }}:${{ inputs.tag }}
         secrets: ${{ inputs.secret-value != '' && format('r2={0}', inputs.secret-value) || '' }}
-        no-cache: ${{ inputs.no-cache }}
+        no-cache: ${{ inputs.no-cache || 'false' }}
         cache-from: type=registry,ref=${{ steps.meta.outputs.cache_ref }}
         cache-to: type=registry,ref=${{ steps.meta.outputs.cache_ref }},mode=${{ steps.meta.outputs.cache_mode }}

@@ -220,7 +220,7 @@ jobs:
             KUBECTL_VERSION=${{ env.KUBECTL_VERSION }}
             KUBECTL_SHA256=${{ env.KUBECTL_SHA256 }}
           secret-value: ${{ secrets.R2_ACCESS_KEY_ID }}:${{ secrets.R2_SECRET_ACCESS_KEY }}
-          no-cache: ${{ inputs.force }}
+          no-cache: ${{ inputs.force || false }}
           cache-ref: harbor.alialjaffer.com/mirror/runner-toolchain:cache-${{ inputs.mode || 'overlay' }}
           cache-mode: ${{ (inputs.mode || 'overlay') == 'full' && 'max' || 'min' }}
           registry-username: ${{ secrets.HARBOR_USERNAME }}
@@ -243,7 +243,7 @@ jobs:
           context: ${{ env.CONTEXT }}
           file: ${{ env.DOCKERFILE }}
           secret-value: ${{ secrets.R2_ACCESS_KEY_ID }}:${{ secrets.R2_SECRET_ACCESS_KEY }}
-          no-cache: ${{ inputs.force }}
+          no-cache: ${{ inputs.force || false }}
           build-args: |
             BASE_IMAGE=${{ env.BASE_IMAGE }}
             GO_VERSION=${{ env.GO_VERSION }}

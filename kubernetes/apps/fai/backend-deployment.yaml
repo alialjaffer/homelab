@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: fai-backend
-          image: harbor.alialjaffer.com/mirror/fai-backend@sha256:e5d3147ccb017e6449a9e4b6772bf9c2f5563341aa524c91073be298d4128f7c
+          image: harbor.alialjaffer.com/mirror/fai-backend@sha256:888261b9271001d148656a840fc20cd3c388284c1d0984c28084909f7a3189fe
           ports:
             - containerPort: 8080
           env:

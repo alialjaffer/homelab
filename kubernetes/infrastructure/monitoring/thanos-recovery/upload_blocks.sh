@@ -91,7 +91,8 @@ print("  up   %s level=%s %s -> %s" % (m["ulid"], m.get("compaction",{}).get("le
 PY
   gsutil -m -q -o GSUtil:parallel_thread_count=16 cp -r "$d/chunks" "$BUCKET/$u/" \
     || { echo "       chunks FAILED" >&2; echo bad; return; }
-  gsutil -m -q cp "$d/index" "$BUCKET/$u/" 2>/dev/null || true
+  gsutil -m -q cp "$d/index" "$BUCKET/$u/" \
+    || { echo "       index FAILED" >&2; echo bad; return; }
   gsutil -m -q cp "$d/tombstones" "$BUCKET/$u/" 2>/dev/null || true
   gsutil -q cp "$d/meta.json" "$BUCKET/$u/meta.json" \
     || { echo "       meta FAILED" >&2; echo bad; return; }

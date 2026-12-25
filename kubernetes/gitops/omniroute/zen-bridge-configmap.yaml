@@ -70,7 +70,7 @@ data:
     }
 
     function authorise(req) {
-      if (!API_KEY) return true;
+      if (!API_KEY) return false;
       const h = req.headers.authorization || "";
       const presented = h.replace(/^Bearer\s+/i, "").trim();
       return presented === API_KEY;

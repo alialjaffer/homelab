@@ -196,7 +196,7 @@ data:
         },
         {
           "type": "timeseries",
-          "title": "Disk Usage % per Node (rootfs)",
+          "title": "Disk Usage % per Node (/var)",
           "gridPos": {"x": 0, "y": 23, "w": 12, "h": 8},
           "datasource": "$datasource",
           "targets": [

@@ -87,9 +87,11 @@ spec:
               fi
 
               UID=$(curl -fsS -H "$AUTH" "$H/users?username=ali&exact=true" | jq -r '.[0].id // empty')
-              if [ -n "$UID" ]; then
-                curl -fsS -H "$AUTH" -X PUT "$H/users/$UID/groups/$GID" >/dev/null || true
+              if [ -z "$UID" ]; then
+                echo "user ali not found in keycloak" >&2
+                exit 1
               fi
+              curl -fsS -H "$AUTH" -X PUT "$H/users/$UID/groups/$GID" >/dev/null
 
               echo "harbor client, mapper and admin group are ready"
           env:

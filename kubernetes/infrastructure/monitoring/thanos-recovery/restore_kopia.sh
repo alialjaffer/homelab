@@ -41,7 +41,9 @@ for id in "$@"; do
   if [ ! -e "$d/.DONE" ]; then
     rm -rf "$d"; mkdir -p "$d"
     echo "[$(date +%H:%M:%S)] restoring $id"
-    "$KOPIA" --config-file="$CFG" snapshot restore "$id" "$d" && touch "$d/.DONE"
+    "$KOPIA" --config-file="$CFG" snapshot restore "$id" "$d" \
+      || { echo "restore FAILED: $id" >&2; continue; }
+    touch "$d/.DONE"
   fi
   # the restored PVC root holds prometheus-db/ (and lost+found/)
   bash "$SELF/upload_blocks.sh" "$d/prometheus-db"

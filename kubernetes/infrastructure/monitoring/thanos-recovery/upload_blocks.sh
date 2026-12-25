@@ -76,7 +76,7 @@ upload_block() {
   if [ ! -f "$d/meta.json" ] || [ ! -d "$d/chunks" ] || [ ! -f "$d/index" ]; then
     echo "  SKIP $u (incomplete locally)" >&2; echo bad; return
   fi
-  if gcloud storage ls "$BUCKET/$u/chunks/" >/dev/null 2>&1; then
+  if gcloud storage ls "$BUCKET/$u/meta.json" >/dev/null 2>&1; then
     echo "  skip $u (already in bucket)" >&2; echo skip; return
   fi
   if ! reason=$(validate_block "$d/index" "$d/chunks/000001" 2>&1); then
@@ -91,7 +91,8 @@ print("  up   %s level=%s %s -> %s" % (m["ulid"], m.get("compaction",{}).get("le
 PY
   gsutil -m -q -o GSUtil:parallel_thread_count=16 cp -r "$d/chunks" "$BUCKET/$u/" \
     || { echo "       chunks FAILED" >&2; echo bad; return; }
-  gsutil -m -q cp "$d/index" "$BUCKET/$u/" 2>/dev/null || true
+  gsutil -m -q cp "$d/index" "$BUCKET/$u/" \
+    || { echo "       index FAILED" >&2; echo bad; return; }
   gsutil -m -q cp "$d/tombstones" "$BUCKET/$u/" 2>/dev/null || true
   gsutil -q cp "$d/meta.json" "$BUCKET/$u/meta.json" \
     || { echo "       meta FAILED" >&2; echo bad; return; }

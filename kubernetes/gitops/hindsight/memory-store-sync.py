@@ -39,10 +39,23 @@ def local_entries(repo):
     return entries
 
 
+PAGE_SIZE = 1000
+
+
 def remote_hashes():
-    query = urllib.parse.urlencode({"tags": TAG, "limit": 1000})
-    items = call("GET", f"/documents?{query}")["items"]
-    return {d["id"]: (d.get("document_metadata") or {}).get("sha256") for d in items}
+    hashes = {}
+    offset = 0
+    while True:
+        query = urllib.parse.urlencode({"tags": TAG, "limit": PAGE_SIZE, "offset": offset})
+        page = call("GET", f"/documents?{query}")
+        items = page["items"]
+        for d in items:
+            hashes[d["id"]] = (d.get("document_metadata") or {}).get("sha256")
+        offset += len(items)
+        total = page.get("total")
+        if not items or (total is not None and offset >= total):
+            break
+    return hashes
 
 
 def main():

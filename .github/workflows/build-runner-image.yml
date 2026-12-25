@@ -155,31 +155,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Mint app token
-        id: app
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          app-id: ${{ secrets.HOMELAB_APP_ID }}
-          private-key: ${{ secrets.HOMELAB_APP_PRIVATE_KEY }}
-          owner: aliAljaffer
-          repositories: grooszy,chat-gateway,fai
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: aliAljaffer/grooszy
-          token: ${{ steps.app.outputs.token }}
-          path: apps/grooszy
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: aliAljaffer/chat-gateway
-          token: ${{ steps.app.outputs.token }}
-          path: apps/chat-gateway
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: aliAljaffer/fai
-          token: ${{ steps.app.outputs.token }}
-          path: apps/fai
-
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: desired-env

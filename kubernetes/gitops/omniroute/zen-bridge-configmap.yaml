@@ -70,7 +70,7 @@ data:
     }
 
     function authorise(req) {
-      if (!API_KEY) return true;
+      if (!API_KEY) return false;
       const h = req.headers.authorization || "";
       const presented = h.replace(/^Bearer\s+/i, "").trim();
       return presented === API_KEY;
@@ -130,9 +130,12 @@ data:
 
         const child = spawn(
           CLI_BIN,
-          ["run", "--standalone", "--format", "json", "-m", `opencode/${model}`, prompt],
-          { env, stdio: ["ignore", "pipe", "pipe"] },
+          ["run", "--standalone", "--format", "json", "-m", `opencode/${model}`],
+          { env, stdio: ["pipe", "pipe", "pipe"] },
         );
+        // Ignore EPIPE when the CLI exits before draining stdin.
+        child.stdin.on("error", () => {});
+        child.stdin.end(prompt);
 
         let out = "";
         let err = "";

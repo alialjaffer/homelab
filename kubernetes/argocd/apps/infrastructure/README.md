@@ -25,7 +25,7 @@ these bullets capture the _why_ behind that ordering.
   not Helm. This Application adopts it into ArgoCD afterward. See
   `bootstrap/README.md` step 5.
 - `smtp-relay.yaml`: single rate-limited SMTP egress point for every
-  email-emitting app (wave -1, before the senders in monitoring/falco/keycloak).
+  email-emitting app (wave -1, before the senders in monitoring/keycloak).
   See `kubernetes/infrastructure/smtp-relay/README.md`.
 - `tailscale-operator.yaml`: mounts the precreated `operator-oauth` Secret from
   `sealed-secrets` (wave -5). The Connector CRD ships in the same sync, hence

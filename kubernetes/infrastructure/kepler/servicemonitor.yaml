@@ -13,7 +13,7 @@ spec:
       app.kubernetes.io/name: kepler
   endpoints:
     - port: http
-      interval: 15s
+      interval: 5s
       path: /metrics
       metricRelabelings:
         - sourceLabels: [__name__]

@@ -130,9 +130,12 @@ data:
 
         const child = spawn(
           CLI_BIN,
-          ["run", "--standalone", "--format", "json", "-m", `opencode/${model}`, prompt],
-          { env, stdio: ["ignore", "pipe", "pipe"] },
+          ["run", "--standalone", "--format", "json", "-m", `opencode/${model}`],
+          { env, stdio: ["pipe", "pipe", "pipe"] },
         );
+        // Ignore EPIPE when the CLI exits before draining stdin.
+        child.stdin.on("error", () => {});
+        child.stdin.end(prompt);
 
         let out = "";
         let err = "";

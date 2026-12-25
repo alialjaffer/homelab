@@ -2,7 +2,7 @@
 # Emergency local rebuild. The normal path is .github/workflows/build-runner-image.yml.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-source "$here/../../../versions.env"
+source "$here/../../../../versions.env"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 printf '%s\n' grooszy chat-gateway fai \

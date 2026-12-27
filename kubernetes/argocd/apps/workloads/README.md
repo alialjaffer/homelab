@@ -8,5 +8,3 @@
   `arc-runner-excalidraw.yaml` / `arc-runner-fai.yaml`: one scale set per repo.
   fai's release workflow stays on GitHub-hosted runners. See
   `kubernetes/apps/arc/README.md`.
-- `grooszy.yaml`: application outside the auto-discovered
-  `kubernetes/apps/*` ApplicationSet, or with custom sync settings.

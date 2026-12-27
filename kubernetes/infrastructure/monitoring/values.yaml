@@ -158,15 +158,6 @@ grafana:
       jsonData:
         maxLines: 1000
         lokiVersion: 3
-        derivedFields:
-          - name: traceID
-            matcherRegex: traceID=(\w+)
-            url: $${__value.raw}
-            datasourceUid: prometheus
-          - name: spanID
-            matcherRegex: spanID=(\w+)
-            url: $${__value.raw}
-            datasourceUid: prometheus
     - name: Prometheus
       type: prometheus
       uid: prometheus
@@ -219,7 +210,7 @@ grafana:
             - uid: homelab-webhook-01
               type: webhook
               settings:
-                url: http://alertmanager.monitoring.svc.cluster.local:9093/api/v2/alerts
+                url: http://kube-prometheus-alertmanager.monitoring.svc.cluster.local:9093/api/v2/alerts
                 httpMethod: POST
               disableResolveMessage: true
     policies.yaml:
@@ -274,7 +265,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: cf3ib3yooms5ca
               title: High Temperature > 80°C
@@ -307,7 +298,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: ff3ib9gnzeubkc
               title: High Memory Usage > 85%
@@ -340,7 +331,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: vgfo0a3aomfu7l
               title: High Node Temperature (any sensor) > 90°C
@@ -373,7 +364,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: lg7a0af1byfaa
               title: Loki Logs Being Dropped (Alloy)
@@ -406,7 +397,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: lg7a0af1byfbb
               title: Loki Ingest Stalled
@@ -439,7 +430,7 @@ grafana:
               execErrState: Error
               for: 10m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: lg7a0af1byfcc
               title: Loki Canary Missing Entries
@@ -472,7 +463,7 @@ grafana:
               execErrState: Error
               for: 5m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
             - uid: lg7a0af1byfdd
               title: Loki Canary Query Failures
@@ -505,7 +496,7 @@ grafana:
               execErrState: Error
               for: 5m
               notification_settings:
-                receiver: Remediator
+                receiver: Homelab
 
 kubelet:
   serviceMonitor:

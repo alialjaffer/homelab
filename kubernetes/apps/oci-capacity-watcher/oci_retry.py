@@ -210,10 +210,14 @@ def notify(instance, public_ip: str | None) -> bool:
 def mark_notified(compute, instance) -> None:
     tags = dict(instance.freeform_tags or {})
     tags[TAG_KEY] = "notified"
-    compute.update_instance(
-        instance.id,
-        oci.core.models.UpdateInstanceDetails(freeform_tags=tags),
-    )
+    try:
+        compute.update_instance(
+            instance.id,
+            oci.core.models.UpdateInstanceDetails(freeform_tags=tags),
+        )
+    except (oci.exceptions.ServiceError, oci.exceptions.RequestException) as exc:
+        logger.error("could not mark instance %s as notified: %s", instance.id, exc)
+        return
     logger.info("marked instance %s as notified", instance.id)
 
 

@@ -24,7 +24,7 @@ machine:
                 - rprivate
     install:
         disk: /dev/nvme0n1
-        image: factory.talos.dev/installer/bc2522764e5655d92dbfa1bc08ed9ae8da5de7622019d3842cfe0dc024c4671e:v1.13.7
+        image: factory.talos.dev/installer/bc2522764e5655d92dbfa1bc08ed9ae8da5de7622019d3842cfe0dc024c4671e:v1.14.6
         wipe: false
         grubUseUKICmdline: true
     features:
@@ -114,48 +114,38 @@ cluster:
             key: ENC[AES256_GCM,data:52dyyXpAhRWu0rLj1RWQWTA2px2TGKPmjt1NRa7qTm5iN0SgtH1w4CH8DB7W9IPami3q7qOIGsPf2xIifBa1TWKHFI00Vr1JbbvcckkJTo1tuaq16tHPbv/pVqOVlsd0uEeYTRQAMr3XPT49yE0byAWdsXrc8dMbkUOA61eUTqIMBgn6wc29lImC/FY8ooohiKL04IcYQg+HuWYxFxASeqWlIGF96m8lpFv+dIPF2GhQIFZ2pcbvL6m0V3e+oioaRPPpSvyMhQ4dxDHjqLjnYRXGYN8VCDYP7ANfcbtZ1odwpCtPUNJwjNazqNdiKAX2jeu6jpjoyaFnckVu0C4OZdq4RQHg/p8GRuXx9TyAEUaIMc47k1c5VInVuzGW1hqKOEtarBxUetb0lSF2iv8GXg==,iv:Z40G3Lx6LCXrBjJ2/+zjlfCafY3z0rW0AgCFNkbvS1E=,tag:RTqzRZIYEd0U7DZpMoyU+A==,type:str]
     allowSchedulingOnControlPlanes: true
 sops:
-    kms: []
-    gcp_kms: []
-    azure_kv: []
-    hc_vault: []
     age:
-        - recipient: age1vum76hps9al4v9y76md3v4ndc35v2w23qc3v0gvzpwyt500ltvaq7ns2tr
-          enc: |
+        - enc: |
             -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAydEMzRTBJTWtlRnhJMGhL
-            eU1DRndkVzNaUnc0RDY4VlFhVUtud1BjVGtJCnBZY1pDWXdJOUd4VURZMG43c1F3
-            NkhKcGtYRWhPZjJ5NUhUSCt0MC9zYXMKLS0tIDMweHNvNkE2MytLaVdnMHdlUGhB
-            MFZYNmRZRXNGQXA3bXhHanNQUFdqKzQKk9t5p1s/hzWpSDfxIwjUszWpcaDenRAh
-            63vTaEdedDu/nvS8HZ7xt3GutUhEacnt1Xe41vl/N1um9EGKgPiUlg==
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB4RExSQ211RjV3cTh3NlJr
+            RFBnWFhGdDdpRWlCbFQzY0o4MHd6c1FmS2lBCmx6dnJtYnF5d1RyWFNmL2ZnWnVB
+            T05tbnNyb056R2tvVWs3dVo4SnE4WWcKLS0tIGU3OHRxTmhHRStRdUxGU0RRVEk2
+            WGhPMUhMdGtHTVhnRWkyTnpIaHdaRXMK/vEVhZuFyENsdeYLJEYaYfX5IsrMAodg
+            WpyPolgrfmPx54WR4KJzmP/szxiIHMAMqwcypd+8UsCbaZD7XnK/Ow==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-10-29T11:44:39Z"
-    mac: ENC[AES256_GCM,data:5V4G9Vgj3i2ehT1alBjWerqNhi8Eer8bJ7JQF4k+gxt56jlU1rCAO7V7CXIIl+TUKamEVCwpwhyLT2D0Lx71wdeAuDL8LYH+IA3dwvlZWKANRfwCgw7uI6ERPYUCktLQhWX4AM0m6DgqXck5kAPThJtsqrxpf71uY+8jtoifB2E=,iv:Ypw38ErsxV/V6fHww7vytKHaazPQRSNqB53PhuhvuXU=,tag:fYl3p2DV68Frf71K5E9YWw==,type:str]
-    pgp: []
+          recipient: age13jd0rndp589yqxpxw36fkrn8jkgazqrlvj22txp4gfh8e0qskusq97zta9
     encrypted_regex: ^(key|token|secret|secretboxEncryptionSecret)$
+    lastmodified: "2026-12-25T12:44:12Z"
+    mac: ENC[AES256_GCM,data:NiBnzZcYeZhzNFyOEXsz/r6zLd4O1zdpzQ5/D8DwHZmTgY33wgeEAp6uQaOQxICocUW5bf9DesEJIBzf3iT5QspyfX0+wPsB2ZgYyi3lnkxSTJeifpUog2+TUzqS3Ah31Khf6lcduEpHR9VtV6VlJsrQ1D0a4pM7S+OstI9ksm0=,iv:cGBtWSDwXfUCza4t1n+1TN0OW/DLfijP5+5Mol7o3ik=,tag:gJdHcEIzfd2vWw1NkHXEbA==,type:str]
     version: 3.9.1
 ---
 apiVersion: v1alpha1
 kind: HostnameConfig
 hostname: wrk0
 sops:
-    kms: []
-    gcp_kms: []
-    azure_kv: []
-    hc_vault: []
     age:
-        - recipient: age1vum76hps9al4v9y76md3v4ndc35v2w23qc3v0gvzpwyt500ltvaq7ns2tr
-          enc: |
+        - enc: |
             -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAydEMzRTBJTWtlRnhJMGhL
-            eU1DRndkVzNaUnc0RDY4VlFhVUtud1BjVGtJCnBZY1pDWXdJOUd4VURZMG43c1F3
-            NkhKcGtYRWhPZjJ5NUhUSCt0MC9zYXMKLS0tIDMweHNvNkE2MytLaVdnMHdlUGhB
-            MFZYNmRZRXNGQXA3bXhHanNQUFdqKzQKk9t5p1s/hzWpSDfxIwjUszWpcaDenRAh
-            63vTaEdedDu/nvS8HZ7xt3GutUhEacnt1Xe41vl/N1um9EGKgPiUlg==
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB4RExSQ211RjV3cTh3NlJr
+            RFBnWFhGdDdpRWlCbFQzY0o4MHd6c1FmS2lBCmx6dnJtYnF5d1RyWFNmL2ZnWnVB
+            T05tbnNyb056R2tvVWs3dVo4SnE4WWcKLS0tIGU3OHRxTmhHRStRdUxGU0RRVEk2
+            WGhPMUhMdGtHTVhnRWkyTnpIaHdaRXMK/vEVhZuFyENsdeYLJEYaYfX5IsrMAodg
+            WpyPolgrfmPx54WR4KJzmP/szxiIHMAMqwcypd+8UsCbaZD7XnK/Ow==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-10-29T11:44:39Z"
-    mac: ENC[AES256_GCM,data:5V4G9Vgj3i2ehT1alBjWerqNhi8Eer8bJ7JQF4k+gxt56jlU1rCAO7V7CXIIl+TUKamEVCwpwhyLT2D0Lx71wdeAuDL8LYH+IA3dwvlZWKANRfwCgw7uI6ERPYUCktLQhWX4AM0m6DgqXck5kAPThJtsqrxpf71uY+8jtoifB2E=,iv:Ypw38ErsxV/V6fHww7vytKHaazPQRSNqB53PhuhvuXU=,tag:fYl3p2DV68Frf71K5E9YWw==,type:str]
-    pgp: []
+          recipient: age13jd0rndp589yqxpxw36fkrn8jkgazqrlvj22txp4gfh8e0qskusq97zta9
     encrypted_regex: ^(key|token|secret|secretboxEncryptionSecret)$
+    lastmodified: "2026-12-25T12:44:12Z"
+    mac: ENC[AES256_GCM,data:NiBnzZcYeZhzNFyOEXsz/r6zLd4O1zdpzQ5/D8DwHZmTgY33wgeEAp6uQaOQxICocUW5bf9DesEJIBzf3iT5QspyfX0+wPsB2ZgYyi3lnkxSTJeifpUog2+TUzqS3Ah31Khf6lcduEpHR9VtV6VlJsrQ1D0a4pM7S+OstI9ksm0=,iv:cGBtWSDwXfUCza4t1n+1TN0OW/DLfijP5+5Mol7o3ik=,tag:gJdHcEIzfd2vWw1NkHXEbA==,type:str]
     version: 3.9.1
 ---
 apiVersion: v1alpha1
@@ -165,24 +155,19 @@ endpoints:
     - url: https://harbor.alialjaffer.com/v2/dockerhub/
       overridePath: true
 sops:
-    kms: []
-    gcp_kms: []
-    azure_kv: []
-    hc_vault: []
     age:
-        - recipient: age1vum76hps9al4v9y76md3v4ndc35v2w23qc3v0gvzpwyt500ltvaq7ns2tr
-          enc: |
+        - enc: |
             -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAydEMzRTBJTWtlRnhJMGhL
-            eU1DRndkVzNaUnc0RDY4VlFhVUtud1BjVGtJCnBZY1pDWXdJOUd4VURZMG43c1F3
-            NkhKcGtYRWhPZjJ5NUhUSCt0MC9zYXMKLS0tIDMweHNvNkE2MytLaVdnMHdlUGhB
-            MFZYNmRZRXNGQXA3bXhHanNQUFdqKzQKk9t5p1s/hzWpSDfxIwjUszWpcaDenRAh
-            63vTaEdedDu/nvS8HZ7xt3GutUhEacnt1Xe41vl/N1um9EGKgPiUlg==
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB4RExSQ211RjV3cTh3NlJr
+            RFBnWFhGdDdpRWlCbFQzY0o4MHd6c1FmS2lBCmx6dnJtYnF5d1RyWFNmL2ZnWnVB
+            T05tbnNyb056R2tvVWs3dVo4SnE4WWcKLS0tIGU3OHRxTmhHRStRdUxGU0RRVEk2
+            WGhPMUhMdGtHTVhnRWkyTnpIaHdaRXMK/vEVhZuFyENsdeYLJEYaYfX5IsrMAodg
+            WpyPolgrfmPx54WR4KJzmP/szxiIHMAMqwcypd+8UsCbaZD7XnK/Ow==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-10-29T11:44:39Z"
-    mac: ENC[AES256_GCM,data:5V4G9Vgj3i2ehT1alBjWerqNhi8Eer8bJ7JQF4k+gxt56jlU1rCAO7V7CXIIl+TUKamEVCwpwhyLT2D0Lx71wdeAuDL8LYH+IA3dwvlZWKANRfwCgw7uI6ERPYUCktLQhWX4AM0m6DgqXck5kAPThJtsqrxpf71uY+8jtoifB2E=,iv:Ypw38ErsxV/V6fHww7vytKHaazPQRSNqB53PhuhvuXU=,tag:fYl3p2DV68Frf71K5E9YWw==,type:str]
-    pgp: []
+          recipient: age13jd0rndp589yqxpxw36fkrn8jkgazqrlvj22txp4gfh8e0qskusq97zta9
     encrypted_regex: ^(key|token|secret|secretboxEncryptionSecret)$
+    lastmodified: "2026-12-25T12:44:12Z"
+    mac: ENC[AES256_GCM,data:NiBnzZcYeZhzNFyOEXsz/r6zLd4O1zdpzQ5/D8DwHZmTgY33wgeEAp6uQaOQxICocUW5bf9DesEJIBzf3iT5QspyfX0+wPsB2ZgYyi3lnkxSTJeifpUog2+TUzqS3Ah31Khf6lcduEpHR9VtV6VlJsrQ1D0a4pM7S+OstI9ksm0=,iv:cGBtWSDwXfUCza4t1n+1TN0OW/DLfijP5+5Mol7o3ik=,tag:gJdHcEIzfd2vWw1NkHXEbA==,type:str]
     version: 3.9.1
 ---
 apiVersion: v1alpha1
@@ -192,24 +177,19 @@ endpoints:
     - url: https://harbor.alialjaffer.com/v2/ghcr/
       overridePath: true
 sops:
-    kms: []
-    gcp_kms: []
-    azure_kv: []
-    hc_vault: []
     age:
-        - recipient: age1vum76hps9al4v9y76md3v4ndc35v2w23qc3v0gvzpwyt500ltvaq7ns2tr
-          enc: |
+        - enc: |
             -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAydEMzRTBJTWtlRnhJMGhL
-            eU1DRndkVzNaUnc0RDY4VlFhVUtud1BjVGtJCnBZY1pDWXdJOUd4VURZMG43c1F3
-            NkhKcGtYRWhPZjJ5NUhUSCt0MC9zYXMKLS0tIDMweHNvNkE2MytLaVdnMHdlUGhB
-            MFZYNmRZRXNGQXA3bXhHanNQUFdqKzQKk9t5p1s/hzWpSDfxIwjUszWpcaDenRAh
-            63vTaEdedDu/nvS8HZ7xt3GutUhEacnt1Xe41vl/N1um9EGKgPiUlg==
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB4RExSQ211RjV3cTh3NlJr
+            RFBnWFhGdDdpRWlCbFQzY0o4MHd6c1FmS2lBCmx6dnJtYnF5d1RyWFNmL2ZnWnVB
+            T05tbnNyb056R2tvVWs3dVo4SnE4WWcKLS0tIGU3OHRxTmhHRStRdUxGU0RRVEk2
+            WGhPMUhMdGtHTVhnRWkyTnpIaHdaRXMK/vEVhZuFyENsdeYLJEYaYfX5IsrMAodg
+            WpyPolgrfmPx54WR4KJzmP/szxiIHMAMqwcypd+8UsCbaZD7XnK/Ow==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-10-29T11:44:39Z"
-    mac: ENC[AES256_GCM,data:5V4G9Vgj3i2ehT1alBjWerqNhi8Eer8bJ7JQF4k+gxt56jlU1rCAO7V7CXIIl+TUKamEVCwpwhyLT2D0Lx71wdeAuDL8LYH+IA3dwvlZWKANRfwCgw7uI6ERPYUCktLQhWX4AM0m6DgqXck5kAPThJtsqrxpf71uY+8jtoifB2E=,iv:Ypw38ErsxV/V6fHww7vytKHaazPQRSNqB53PhuhvuXU=,tag:fYl3p2DV68Frf71K5E9YWw==,type:str]
-    pgp: []
+          recipient: age13jd0rndp589yqxpxw36fkrn8jkgazqrlvj22txp4gfh8e0qskusq97zta9
     encrypted_regex: ^(key|token|secret|secretboxEncryptionSecret)$
+    lastmodified: "2026-12-25T12:44:12Z"
+    mac: ENC[AES256_GCM,data:NiBnzZcYeZhzNFyOEXsz/r6zLd4O1zdpzQ5/D8DwHZmTgY33wgeEAp6uQaOQxICocUW5bf9DesEJIBzf3iT5QspyfX0+wPsB2ZgYyi3lnkxSTJeifpUog2+TUzqS3Ah31Khf6lcduEpHR9VtV6VlJsrQ1D0a4pM7S+OstI9ksm0=,iv:cGBtWSDwXfUCza4t1n+1TN0OW/DLfijP5+5Mol7o3ik=,tag:gJdHcEIzfd2vWw1NkHXEbA==,type:str]
     version: 3.9.1
 ---
 apiVersion: v1alpha1
@@ -219,24 +199,19 @@ endpoints:
     - url: https://harbor.alialjaffer.com/v2/quay/
       overridePath: true
 sops:
-    kms: []
-    gcp_kms: []
-    azure_kv: []
-    hc_vault: []
     age:
-        - recipient: age1vum76hps9al4v9y76md3v4ndc35v2w23qc3v0gvzpwyt500ltvaq7ns2tr
-          enc: |
+        - enc: |
             -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAydEMzRTBJTWtlRnhJMGhL
-            eU1DRndkVzNaUnc0RDY4VlFhVUtud1BjVGtJCnBZY1pDWXdJOUd4VURZMG43c1F3
-            NkhKcGtYRWhPZjJ5NUhUSCt0MC9zYXMKLS0tIDMweHNvNkE2MytLaVdnMHdlUGhB
-            MFZYNmRZRXNGQXA3bXhHanNQUFdqKzQKk9t5p1s/hzWpSDfxIwjUszWpcaDenRAh
-            63vTaEdedDu/nvS8HZ7xt3GutUhEacnt1Xe41vl/N1um9EGKgPiUlg==
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB4RExSQ211RjV3cTh3NlJr
+            RFBnWFhGdDdpRWlCbFQzY0o4MHd6c1FmS2lBCmx6dnJtYnF5d1RyWFNmL2ZnWnVB
+            T05tbnNyb056R2tvVWs3dVo4SnE4WWcKLS0tIGU3OHRxTmhHRStRdUxGU0RRVEk2
+            WGhPMUhMdGtHTVhnRWkyTnpIaHdaRXMK/vEVhZuFyENsdeYLJEYaYfX5IsrMAodg
+            WpyPolgrfmPx54WR4KJzmP/szxiIHMAMqwcypd+8UsCbaZD7XnK/Ow==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-10-29T11:44:39Z"
-    mac: ENC[AES256_GCM,data:5V4G9Vgj3i2ehT1alBjWerqNhi8Eer8bJ7JQF4k+gxt56jlU1rCAO7V7CXIIl+TUKamEVCwpwhyLT2D0Lx71wdeAuDL8LYH+IA3dwvlZWKANRfwCgw7uI6ERPYUCktLQhWX4AM0m6DgqXck5kAPThJtsqrxpf71uY+8jtoifB2E=,iv:Ypw38ErsxV/V6fHww7vytKHaazPQRSNqB53PhuhvuXU=,tag:fYl3p2DV68Frf71K5E9YWw==,type:str]
-    pgp: []
+          recipient: age13jd0rndp589yqxpxw36fkrn8jkgazqrlvj22txp4gfh8e0qskusq97zta9
     encrypted_regex: ^(key|token|secret|secretboxEncryptionSecret)$
+    lastmodified: "2026-12-25T12:44:12Z"
+    mac: ENC[AES256_GCM,data:NiBnzZcYeZhzNFyOEXsz/r6zLd4O1zdpzQ5/D8DwHZmTgY33wgeEAp6uQaOQxICocUW5bf9DesEJIBzf3iT5QspyfX0+wPsB2ZgYyi3lnkxSTJeifpUog2+TUzqS3Ah31Khf6lcduEpHR9VtV6VlJsrQ1D0a4pM7S+OstI9ksm0=,iv:cGBtWSDwXfUCza4t1n+1TN0OW/DLfijP5+5Mol7o3ik=,tag:gJdHcEIzfd2vWw1NkHXEbA==,type:str]
     version: 3.9.1
 ---
 apiVersion: v1alpha1
@@ -246,22 +221,17 @@ endpoints:
     - url: https://harbor.alialjaffer.com/v2/k8s/
       overridePath: true
 sops:
-    kms: []
-    gcp_kms: []
-    azure_kv: []
-    hc_vault: []
     age:
-        - recipient: age1vum76hps9al4v9y76md3v4ndc35v2w23qc3v0gvzpwyt500ltvaq7ns2tr
-          enc: |
+        - enc: |
             -----BEGIN AGE ENCRYPTED FILE-----
-            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSAydEMzRTBJTWtlRnhJMGhL
-            eU1DRndkVzNaUnc0RDY4VlFhVUtud1BjVGtJCnBZY1pDWXdJOUd4VURZMG43c1F3
-            NkhKcGtYRWhPZjJ5NUhUSCt0MC9zYXMKLS0tIDMweHNvNkE2MytLaVdnMHdlUGhB
-            MFZYNmRZRXNGQXA3bXhHanNQUFdqKzQKk9t5p1s/hzWpSDfxIwjUszWpcaDenRAh
-            63vTaEdedDu/nvS8HZ7xt3GutUhEacnt1Xe41vl/N1um9EGKgPiUlg==
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSB4RExSQ211RjV3cTh3NlJr
+            RFBnWFhGdDdpRWlCbFQzY0o4MHd6c1FmS2lBCmx6dnJtYnF5d1RyWFNmL2ZnWnVB
+            T05tbnNyb056R2tvVWs3dVo4SnE4WWcKLS0tIGU3OHRxTmhHRStRdUxGU0RRVEk2
+            WGhPMUhMdGtHTVhnRWkyTnpIaHdaRXMK/vEVhZuFyENsdeYLJEYaYfX5IsrMAodg
+            WpyPolgrfmPx54WR4KJzmP/szxiIHMAMqwcypd+8UsCbaZD7XnK/Ow==
             -----END AGE ENCRYPTED FILE-----
-    lastmodified: "2026-10-29T11:44:39Z"
-    mac: ENC[AES256_GCM,data:5V4G9Vgj3i2ehT1alBjWerqNhi8Eer8bJ7JQF4k+gxt56jlU1rCAO7V7CXIIl+TUKamEVCwpwhyLT2D0Lx71wdeAuDL8LYH+IA3dwvlZWKANRfwCgw7uI6ERPYUCktLQhWX4AM0m6DgqXck5kAPThJtsqrxpf71uY+8jtoifB2E=,iv:Ypw38ErsxV/V6fHww7vytKHaazPQRSNqB53PhuhvuXU=,tag:fYl3p2DV68Frf71K5E9YWw==,type:str]
-    pgp: []
+          recipient: age13jd0rndp589yqxpxw36fkrn8jkgazqrlvj22txp4gfh8e0qskusq97zta9
     encrypted_regex: ^(key|token|secret|secretboxEncryptionSecret)$
+    lastmodified: "2026-12-25T12:44:12Z"
+    mac: ENC[AES256_GCM,data:NiBnzZcYeZhzNFyOEXsz/r6zLd4O1zdpzQ5/D8DwHZmTgY33wgeEAp6uQaOQxICocUW5bf9DesEJIBzf3iT5QspyfX0+wPsB2ZgYyi3lnkxSTJeifpUog2+TUzqS3Ah31Khf6lcduEpHR9VtV6VlJsrQ1D0a4pM7S+OstI9ksm0=,iv:cGBtWSDwXfUCza4t1n+1TN0OW/DLfijP5+5Mol7o3ik=,tag:gJdHcEIzfd2vWw1NkHXEbA==,type:str]
     version: 3.9.1

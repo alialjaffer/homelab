@@ -3,18 +3,9 @@
 
 Sources
 -------
-OmniRoute  (in-cluster, http://omniroute.omniroute.svc.cluster.local:20128)
-    The single place every AI subscription key is registered. It already polls
-    each provider's own quota endpoint, so it owns the only real usage history
-    we have. Two management endpoints are used, both behind the OmniRoute login
-    (password from the OMNROUTE management secret, never an API key):
-      /api/usage/utilization?range=7d  -> per provider/window remaining percent
-      /api/provider-stats              -> request and token counters
-    The quota snapshots it returns are hourly buckets, seven days deep.
-
 OpenKodo   (https://api.openkodo.dev)
-    Not registered in OmniRoute, so it is polled directly. Its plugin usage
-    endpoint reports the three rolling spend windows as used/cap pairs.
+    Polled directly. Its plugin usage endpoint reports the three rolling spend
+    windows as used/cap pairs.
 
 Everything is exported as gauges with a `provider` label so a single Grafana
 dashboard can compare subscriptions regardless of what each one meters.
@@ -36,8 +27,6 @@ from typing import Any
 LOG = logging.getLogger("ai-subs-exporter")
 
 LISTEN_PORT = int(os.environ.get("PORT", "9101"))
-OMNIROUTE_URL = os.environ.get("OMNIROUTE_URL", "http://omniroute.omniroute.svc.cluster.local:20128")
-OMNIROUTE_PASSWORD = os.environ.get("OMNIROUTE_PASSWORD", "")
 OPENKODO_URL = os.environ.get("OPENKODO_URL", "https://api.openkodo.dev")
 OPENKODO_KEY = os.environ.get("OPENKODO_KEY", "")
 SCRAPE_TIMEOUT = float(os.environ.get("SCRAPE_TIMEOUT_SECONDS", "25"))
@@ -103,250 +92,6 @@ class Registry:
 
     def text(self) -> str:
         return "\n".join(self.lines) + "\n"
-
-
-def _omni_login() -> str | None:
-    """Log in to OmniRoute and return its session cookie, or None."""
-    if not OMNIROUTE_PASSWORD:
-        LOG.warning("OMNIROUTE_PASSWORD is empty; skipping OmniRoute")
-        return None
-    try:
-        req = urllib.request.Request(
-            f"{OMNIROUTE_URL}/api/auth/login",
-            data=json.dumps({"password": OMNIROUTE_PASSWORD}).encode(),
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
-            cookie = (resp.headers.get("Set-Cookie") or "").split(";")[0]
-        if not cookie:
-            LOG.warning("OmniRoute login returned no cookie")
-            return None
-        return cookie
-    except (urllib.error.URLError, urllib.error.HTTPError, OSError) as exc:
-        LOG.warning("OmniRoute login failed: %s", exc)
-        return None
-
-
-def collect_omniroute(reg: Registry) -> None:
-    """Poll each OmniRoute connection's own usage endpoint.
-
-    /api/usage/{connectionId} is the authoritative view: OmniRoute decrypts the
-    provider key and asks the provider what the quota actually is. It reports
-    used/total/remaining in the provider's currency, the reset time, the plan
-    name, and whether the answer is stale (provider unreachable or key absent),
-    which matters because a stale quota must never be shown as a healthy zero.
-    """
-    cookie = _omni_login()
-    if not cookie:
-        reg.gauge("ai_subscription_scrape_success", "1 when the provider scrape worked", 0, source="omniroute")
-        return
-
-    ok_any = False
-    try:
-        _, _, listing = _http(f"{OMNIROUTE_URL}/api/providers", headers={"Cookie": cookie})
-        if isinstance(listing, list):
-            connections = listing
-        else:
-            connections = (listing or {}).get("connections") or (listing or {}).get("providers") or []
-    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as exc:
-        LOG.warning("OmniRoute provider listing failed: %s", exc)
-        reg.gauge("ai_subscription_scrape_success", "1 when the provider scrape worked", 0, source="omniroute")
-        return
-
-    now = time.time()
-    for conn in connections:
-        if not isinstance(conn, dict) or not conn.get("id"):
-            continue
-        provider = _norm_provider(str(conn.get("provider") or "unknown"))
-        reg.gauge(
-            "ai_subscription_configured",
-            "1 when a credential for this subscription is present",
-            1 if conn.get("isActive") else 0,
-            provider=provider,
-        )
-        try:
-            _, _, payload = _http(f"{OMNIROUTE_URL}/api/usage/{conn['id']}", headers={"Cookie": cookie})
-            payload = payload or {}
-        except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as exc:
-            LOG.warning("OmniRoute usage for %s failed: %s", provider, exc)
-            continue
-
-        ok_any = True
-        plan = payload.get("plan")
-        if plan:
-            reg.gauge(
-                "ai_subscription_plan_info",
-                "Subscription plan name, value is always 1",
-                1,
-                provider=provider,
-                plan=str(plan),
-            )
-        # A stale answer is still worth exporting, but it must be labelled so the
-        # dashboard can grey it out instead of implying the quota is fine.
-        reg.gauge(
-            "ai_subscription_source_stale",
-            "1 when the provider's quota answer is stale or unavailable",
-            1 if payload.get("_stale") else 0,
-            provider=provider,
-        )
-        reg.gauge(
-            "ai_subscription_limit_reached",
-            "1 when the provider reports the plan limit reached",
-            1 if payload.get("limitReached") else 0,
-            provider=provider,
-        )
-
-        for window, q in (payload.get("quotas") or {}).items():
-            if not isinstance(q, dict):
-                continue
-            unlimited = 1 if q.get("unlimited") else 0
-            remaining_pct = _num(q.get("remainingPercentage"))
-            used = _num(q.get("used"))
-            total = _num(q.get("total"))
-            remaining = _num(q.get("remaining"))
-            reg.gauge(
-                "ai_subscription_quota_remaining_percent",
-                "Remaining allowance in the metering window, as the provider reports it",
-                remaining_pct,
-                provider=provider,
-                window=str(window),
-            )
-            reg.gauge(
-                "ai_subscription_window_used",
-                "Allowance consumed in the metering window",
-                used,
-                provider=provider,
-                window=str(window),
-            )
-            reg.gauge(
-                "ai_subscription_window_limit",
-                "Allowance cap of the metering window",
-                total,
-                provider=provider,
-                window=str(window),
-            )
-            reg.gauge(
-                "ai_subscription_window_remaining",
-                "Allowance left in the metering window",
-                remaining,
-                provider=provider,
-                window=str(window),
-            )
-            reg.gauge(
-                "ai_subscription_window_unlimited",
-                "1 when the window has no enforced cap",
-                unlimited,
-                provider=provider,
-                window=str(window),
-            )
-            reset = q.get("resetAt")
-            if isinstance(reset, str) and reset:
-                try:
-                    when = datetime.fromisoformat(reset.replace("Z", "+00:00")).timestamp()
-                    reg.gauge(
-                        "ai_subscription_window_reset_timestamp_seconds",
-                        "When the metering window frees up again",
-                        round(when),
-                        provider=provider,
-                        window=str(window),
-                    )
-                    reg.gauge(
-                        "ai_subscription_window_reset_in_seconds",
-                        "Seconds until the metering window frees up",
-                        round(max(0.0, when - now)),
-                        provider=provider,
-                        window=str(window),
-                    )
-                except ValueError:
-                    pass
-            # DeepSeek is pay-as-you-go: its "credits" window is the wallet, not
-            # a cap, so the cash left is the number that matters.
-            if q.get("remaining") is not None and q.get("currency") == "USD" and q.get("unlimited"):
-                reg.gauge(
-                    "ai_subscription_wallet_balance_usd",
-                    "Prepaid cash left on a pay-as-you-go account, in USD",
-                    _num(q.get("remaining")),
-                    provider=provider,
-                )
-            if q.get("toppedUpBalance") is not None:
-                reg.gauge(
-                    "ai_subscription_wallet_topped_up_usd",
-                    "Portion of the wallet that came from top-ups, in USD",
-                    _num(q.get("toppedUpBalance")),
-                    provider=provider,
-                )
-
-        speed = payload.get("speed") or {}
-        if _num(speed.get("avgTps")) is not None:
-            reg.gauge(
-                "ai_subscription_tokens_per_second",
-                "Provider's recent average output speed",
-                _num(speed.get("avgTps")),
-                provider=provider,
-            )
-        if _num(speed.get("avgTtftMs")) is not None:
-            reg.gauge(
-                "ai_subscription_time_to_first_token_seconds",
-                "Provider's recent average time to first token",
-                round((_num(speed.get("avgTtftMs")) or 0) / 1000.0, 3),
-                provider=provider,
-            )
-        if _num(speed.get("samples")) is not None:
-            reg.gauge(
-                "ai_subscription_speed_samples",
-                "How many requests the provider's speed average is based on",
-                _num(speed.get("samples")),
-                provider=provider,
-            )
-
-    # Request/token counters, keyed by the same normalised provider ids.
-    try:
-        _, _, stats = _http(f"{OMNIROUTE_URL}/api/provider-stats", headers={"Cookie": cookie})
-        for row in (stats or {}).get("providers") or []:
-            provider = _norm_provider(str(row.get("provider") or "unknown"))
-            reg.gauge(
-                "ai_subscription_requests_total",
-                "Requests routed through OmniRoute since its counters were reset",
-                _num(row.get("totalRequests")),
-                provider=provider,
-            )
-            reg.gauge(
-                "ai_subscription_tokens_input_total",
-                "Input tokens routed through OmniRoute",
-                _num(row.get("totalTokensIn")),
-                provider=provider,
-            )
-            reg.gauge(
-                "ai_subscription_tokens_output_total",
-                "Output tokens routed through OmniRoute",
-                _num(row.get("totalTokensOut")),
-                provider=provider,
-            )
-            if _num(row.get("avgLatencyMs")) is not None:
-                reg.gauge(
-                    "ai_subscription_router_latency_seconds",
-                    "Average latency OmniRoute measured for this provider",
-                    round((_num(row.get("avgLatencyMs")) or 0) / 1000.0, 3),
-                    provider=provider,
-                )
-        ok_any = True
-    except (urllib.error.URLError, urllib.error.HTTPError, OSError, ValueError) as exc:
-        LOG.warning("OmniRoute provider-stats failed: %s", exc)
-
-    reg.gauge("ai_subscription_scrape_success", "1 when the provider scrape worked", 1 if ok_any else 0, source="omniroute")
-
-
-def _norm_provider(name: str) -> str:
-    """Map OmniRoute display names onto the same ids used everywhere else."""
-    mapping = {
-        "command code": "command-code",
-        "command-code": "command-code",
-        "opencode go": "opencode-go",
-        "opencode-go": "opencode-go",
-        "deepseek": "deepseek",
-        "openkodo": "openkodo",
-    }
-    return mapping.get(name.strip().lower(), name.strip().lower().replace(" ", "-"))
 
 
 def _num(value: Any) -> float | None:
@@ -518,7 +263,6 @@ def _emit_cost_facts(reg: Registry) -> None:
 
 def build_metrics() -> str:
     reg = Registry()
-    collect_omniroute(reg)
     collect_openkodo(reg)
     _emit_cost_facts(reg)
     reg.gauge("ai_subscription_exporter_uptime_seconds", "Exporter process uptime", time.time() - START_TIME)
@@ -557,7 +301,7 @@ def main() -> None:
         level=os.environ.get("LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
-    LOG.info("listening on :%d (omniroute=%s openkodo=%s)", LISTEN_PORT, OMNIROUTE_URL, OPENKODO_URL)
+    LOG.info("listening on :%d (openkodo=%s)", LISTEN_PORT, OPENKODO_URL)
     ThreadingHTTPServer(("0.0.0.0", LISTEN_PORT), Handler).serve_forever()
 
 

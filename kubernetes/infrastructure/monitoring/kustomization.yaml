@@ -8,7 +8,6 @@ resources:
   - grafana-admin-credentials.sealed.yaml
   - networkpolicy.yaml
   - servicemonitors.yaml
-  - grafana-dashboard-openziti.yaml
   - grafana-dashboard-smtp-relay.yaml
   - grafana-umami-db.sealed.yaml
   - grafana-restart.yaml

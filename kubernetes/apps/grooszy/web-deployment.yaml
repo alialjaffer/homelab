@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: harbor.alialjaffer.com/mirror/grooszy-web@sha256:5bb22c36c7afc6877c08aa52ed53bee702f972f61e12397c6e2142556126d2db
+          image: harbor.alialjaffer.com/mirror/grooszy-web@sha256:168448e3dc211fc304b0e8d604473e1b0a7b4896110b63efce174461b497539b
           ports:
             - containerPort: 3000
               name: http

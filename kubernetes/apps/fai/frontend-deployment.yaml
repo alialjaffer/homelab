@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: fai-frontend
-          image: harbor.alialjaffer.com/mirror/fai-frontend@sha256:c78c2efe1d691092ff42342dfbadc241c23453397ec2fc0ac97e5da23044fda8
+          image: harbor.alialjaffer.com/mirror/fai-frontend@sha256:dd9bdacfe66864f4f78f8d6c8efc635c468f74d7a78987a80dd93d18e02980d1
           ports:
             - containerPort: 80
           resources:

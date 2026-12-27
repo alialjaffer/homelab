@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: harbor.alialjaffer.com/mirror/grooszy-api@sha256:90b8a4c9e211f544879b96cd27bbc4f02a5a11c98be6e71cf7c8aba9b712c245
+          image: harbor.alialjaffer.com/mirror/grooszy-api@sha256:9c8b8a936b18b110168be57e9b24e2f335544db60e4e9211ccff1a542c331ff1
           ports:
             - containerPort: 8080
               name: http

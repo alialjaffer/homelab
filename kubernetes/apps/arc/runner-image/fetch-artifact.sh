@@ -45,7 +45,8 @@ for i in $(seq 0 $((parts - 1))); do
 done
 wait
 
-cat "$tmp"/part* > "$out"
+i=0
+while [ -f "$tmp/part$i" ]; do cat "$tmp/part$i"; i=$((i + 1)); done > "$out"
 rm -rf "$tmp"
 
 got=$(sha256sum "$out" | awk '{print $1}')

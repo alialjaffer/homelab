@@ -38,19 +38,17 @@ jobs:
           owner: aliAljaffer
           repositories: homelab
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          token: ${{ steps.app.outputs.token }}
-          fetch-depth: 0
-
       - name: Resolve latest OpenBot release
         id: resolve
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          current_ref=$(grep -oE 'harbor\.alialjaffer\.com/mirror/openbot:[^[:space:]"]+' \
-            kubernetes/apps/openbot/statefulset.yaml | head -1)
+          current_ref=$(curl -fsSL \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/contents/kubernetes/apps/openbot/statefulset.yaml" \
+            | grep -oE 'harbor\.alialjaffer\.com/mirror/openbot:[^[:space:]"]+' | head -1)
           # Strip @sha256:... first: the last colon in the ref belongs to
           # the digest, not the tag.
           current_tag=${current_ref%%@*}
@@ -79,6 +77,13 @@ jobs:
             echo "current_tag=$current_tag"
             echo "latest_tag=$latest_tag"
           } >> "$GITHUB_OUTPUT"
+
+      - name: Check out homelab for a new release
+        if: steps.resolve.outputs.changed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
 
       - name: Check upstream compose and seccomp are unchanged
         if: steps.resolve.outputs.changed == 'true'

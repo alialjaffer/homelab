@@ -56,6 +56,17 @@ grafana:
   deploymentStrategy:
     type: Recreate
 
+  # Keep Grafana off the control-plane/etcd nodes (cp0/wrk0/wrk1). Those
+  # already carry kube-apiserver (~3.9Gi each) plus etcd, and wrk1 sits above
+  # the 85% memory alert threshold; schedule on the worker nodes with headroom.
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+
   # The chart ignores "extraEnvFrom"; this is the supported key.
   envFromSecrets:
     - name: grafana-github-token

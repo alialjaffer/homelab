@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: postfix
-          image: docker.io/boky/postfix:v5.1.0
+          image: docker.io/boky/postfix:v5.2.1
           env:
             - name: LOG_FORMAT
               value: json
@@ -89,7 +89,7 @@ spec:
             limits:
               memory: 128Mi
         - name: exporter
-          image: ghcr.io/hsn723/postfix_exporter:0.12.1
+          image: ghcr.io/hsn723/postfix_exporter:0.21.3
           args:
             - "--web.listen-address=0.0.0.0:9154"
             - "--web.telemetry-path=/metrics"

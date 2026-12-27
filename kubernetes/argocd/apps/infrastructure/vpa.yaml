@@ -16,7 +16,7 @@ spec:
   # repo, which times out generating the manifest.
   - repoURL: https://charts.fairwinds.com/stable
     chart: vpa
-    targetRevision: 5.2.0
+    targetRevision: 5.2.3
     helm:
       valueFiles:
       - $values/kubernetes/infrastructure/vpa/values.yaml

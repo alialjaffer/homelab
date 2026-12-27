@@ -6,7 +6,7 @@ metadata:
   namespace: redis-operator
 spec:
   kubernetesConfig:
-    image: docker.io/valkey/valkey:9.0.6-alpine@sha256:187679e3bd4036959631e3f03983ab2ba503ab21e6fd0454d508e909db2ee989
+    image: docker.io/valkey/valkey:9.0.9-alpine@sha256:953ab36dd295bedfd2c5927628685fcea97dfafb915e3c2348da0d71a287165a
     imagePullPolicy: IfNotPresent
     resources:
       requests:

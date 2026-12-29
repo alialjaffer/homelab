@@ -1,9 +1,19 @@
-# homelab
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/dark.png">
+    <img src="docs/logo/light.png" alt="homelab" width="660">
+  </picture>
+</h1>
 
 My Kubernetes homelab, running on Talos Linux and managed entirely through ArgoCD. Everything is in this repo - if it's not here, it doesn't exist on the cluster.
 
 **Talos:** v1.13.8 (control plane) / v1.13.7 (workers)
 **Kubernetes:** v1.36.2
+
+
+![Run a Talos cluster through ArgoCD](docs/screenshots/overview.webp)
+
+*The picture uses made-up data.*
 
 ---
 

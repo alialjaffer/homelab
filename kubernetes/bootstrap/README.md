@@ -112,7 +112,7 @@ kubectl apply -f https://github.com/kubernetes-sigs/gateway-api/releases/downloa
 
 ```bash
 helm repo add cilium https://helm.cilium.io/
-helm install cilium cilium/cilium --version 1.17.3 \
+helm install cilium cilium/cilium --version 1.21.0 \
   --namespace kube-system \
   --values kubernetes/bootstrap/cilium/values.yaml
 ```

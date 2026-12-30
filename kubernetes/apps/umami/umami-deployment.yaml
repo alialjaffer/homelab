@@ -23,7 +23,7 @@ spec:
             - containerPort: 3000
           env:
             - name: MCP_ENABLED
-              value: 1
+              value: "1"
             - name: DATABASE_TYPE
               value: postgresql
             - name: TRACKER_SCRIPT_NAME

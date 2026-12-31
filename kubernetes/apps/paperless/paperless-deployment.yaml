@@ -51,6 +51,10 @@ spec:
               value: https://paperless.alialjaffer.com,https://paperless.tail6c5083.ts.net
             - name: PAPERLESS_APPS
               value: allauth.socialaccount.providers.openid_connect
+            - name: PAPERLESS_DISABLE_REGULAR_LOGIN
+              value: "true"
+            - name: PAPERLESS_REDIRECT_LOGIN_TO_SSO
+              value: "true"
             - name: PAPERLESS_SOCIAL_AUTO_SIGNUP
               value: "true"
             - name: PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS

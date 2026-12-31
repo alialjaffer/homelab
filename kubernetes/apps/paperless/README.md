@@ -33,9 +33,11 @@ Private only (never exposed on the public Cloudflare tunnel):
   via `django-allauth` (`allauth.socialaccount.providers.openid_connect`).
   Members of the `paperless-admins` Keycloak group receive superuser/staff
   access (`PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP=paperless-admins`).
-  Local admin login and REST API token auth remain enabled for emergency access
-  and automation. The OIDC client, `groups` mapper, and `paperless-admins` group
-  are provisioned by `paperless-client-setup.yaml` in `kubernetes/infrastructure/keycloak`.
+  Keycloak is the sole web login method (`PAPERLESS_DISABLE_REGULAR_LOGIN=true`,
+  `PAPERLESS_REDIRECT_LOGIN_TO_SSO=true`), while DRF REST API token auth remains
+  enabled for automation. The OIDC client, `groups` client scope/mapper, and
+  `paperless-admins` group are provisioned by `paperless-client-setup.yaml` in
+  `kubernetes/infrastructure/keycloak`.
 - **Broker**: Shared `valkey` instance in `redis-operator` (DB 5).
 - **Office conversion**: `gotenberg` (`:3000`) + `tika` (`:9998`) isolated with
   zero internet egress via CiliumNetworkPolicy.

@@ -70,7 +70,26 @@ spec:
                   -X PUT --data @/tmp/client.json "$H/clients/$CID" >/dev/null
               fi
 
-              if [ "$(curl -fsS -H "$AUTH" "$H/clients/$CID/protocol-mappers/models" \
+              # Ensure the "groups" OIDC client scope exists and is attached to the paperless client
+              # (Paperless-ngx requests scope="openid profile email groups" for group/superuser sync).
+              GSID=$(curl -fsS -H "$AUTH" "$H/client-scopes" \
+                | jq -r '.[] | select(.name == "groups" and .protocol == "openid-connect") | .id' | head -1)
+              if [ -z "$GSID" ]; then
+                curl -fsS -H "$AUTH" -H 'Content-Type: application/json' \
+                  -X POST --data '{
+                    "name": "groups",
+                    "description": "Group membership claim",
+                    "protocol": "openid-connect",
+                    "attributes": {
+                      "include.in.token.scope": "true",
+                      "display.on.consent.screen": "false"
+                    }
+                  }' "$H/client-scopes" >/dev/null
+                GSID=$(curl -fsS -H "$AUTH" "$H/client-scopes" \
+                  | jq -r '.[] | select(.name == "groups" and .protocol == "openid-connect") | .id' | head -1)
+              fi
+
+              if [ "$(curl -fsS -H "$AUTH" "$H/client-scopes/$GSID/protocol-mappers/models" \
                     | jq '[.[] | select(.name == "groups")] | length')" -eq 0 ]; then
                 curl -fsS -H "$AUTH" -H 'Content-Type: application/json' \
                   -X POST --data '{
@@ -84,8 +103,10 @@ spec:
                       "access.token.claim": "true",
                       "userinfo.token.claim": "true"
                     }
-                  }' "$H/clients/$CID/protocol-mappers/models" >/dev/null
+                  }' "$H/client-scopes/$GSID/protocol-mappers/models" >/dev/null
               fi
+
+              curl -fsS -H "$AUTH" -X PUT "$H/clients/$CID/default-client-scopes/$GSID" >/dev/null
 
               GID=$(curl -fsS -H "$AUTH" "$H/groups?search=paperless-admins" \
                 | jq -r '.[] | select(.name == "paperless-admins") | .id' | head -1)
@@ -96,14 +117,14 @@ spec:
                   | jq -r '.[] | select(.name == "paperless-admins") | .id' | head -1)
               fi
 
-              UID=$(curl -fsS -H "$AUTH" "$H/users?username=ali&exact=true" | jq -r '.[0].id // empty')
-              if [ -z "$UID" ]; then
+              KUID=$(curl -fsS -H "$AUTH" "$H/users?username=ali&exact=true" | jq -r '.[0].id // empty')
+              if [ -z "$KUID" ]; then
                 echo "user ali not found in keycloak" >&2
                 exit 1
               fi
-              curl -fsS -H "$AUTH" -X PUT "$H/users/$UID/groups/$GID" >/dev/null
+              curl -fsS -H "$AUTH" -X PUT "$H/users/$KUID/groups/$GID" >/dev/null
 
-              echo "paperless client, mapper and admin group are ready"
+              echo "paperless client, groups scope/mapper and admin group are ready"
           env:
             - name: ADMIN_USER
               valueFrom:

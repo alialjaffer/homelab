@@ -61,13 +61,6 @@ spec:
         protocol: TCP
   - toEndpoints:
     - matchLabels:
-        "k8s:io.kubernetes.pod.namespace": yopass
-    toPorts:
-    - ports:
-      - port: "1337"
-        protocol: TCP
-  - toEndpoints:
-    - matchLabels:
         "k8s:io.kubernetes.pod.namespace": umami
     toPorts:
     - ports:
@@ -79,24 +72,6 @@ spec:
     toPorts:
     - ports:
       - port: "80"
-        protocol: TCP
-  - toEndpoints:
-    - matchLabels:
-        "k8s:io.kubernetes.pod.namespace": excalidraw
-    toPorts:
-    - ports:
-      - port: "80"
-        protocol: TCP
-      - port: "8080"
-        protocol: TCP
-      - port: "4180"
-        protocol: TCP
-  - toEndpoints:
-    - matchLabels:
-        "k8s:io.kubernetes.pod.namespace": livesync
-    toPorts:
-    - ports:
-      - port: "5984"
         protocol: TCP
   - toEndpoints:
     - matchLabels:
@@ -129,24 +104,6 @@ spec:
       - port: "80"
         protocol: TCP
       - port: "3000"
-        protocol: TCP
-  - toEndpoints:
-    - matchLabels:
-        "k8s:io.kubernetes.pod.namespace": chat
-    toPorts:
-    - ports:
-      - port: "80"
-        protocol: TCP
-      - port: "8080"
-        protocol: TCP
-  - toEndpoints:
-    - matchLabels:
-        "k8s:io.kubernetes.pod.namespace": ntfy
-    toPorts:
-    - ports:
-      - port: "80"
-        protocol: TCP
-      - port: "4180"
         protocol: TCP
 ---
 apiVersion: cilium.io/v2

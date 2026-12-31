@@ -13,6 +13,8 @@ resources:
   - keycloak-oidc-client-grooszy.yaml
   - harbor-oidc-secret.sealed.yaml
   - harbor-client-setup.yaml
+  - paperless-oidc-secret.sealed.yaml
+  - paperless-client-setup.yaml
   - tailscale-client-setup.yaml
   - grooszy-oidc-secret.sealed.yaml
   - keycloak-smtp-secret.sealed.yaml

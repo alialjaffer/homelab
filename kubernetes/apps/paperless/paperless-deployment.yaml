@@ -49,6 +49,14 @@ spec:
               value: https://paperless.alialjaffer.com,https://paperless.tail6c5083.ts.net
             - name: PAPERLESS_CORS_ALLOWED_HOSTS
               value: https://paperless.alialjaffer.com,https://paperless.tail6c5083.ts.net
+            - name: PAPERLESS_APPS
+              value: allauth.socialaccount.providers.openid_connect
+            - name: PAPERLESS_SOCIAL_AUTO_SIGNUP
+              value: "true"
+            - name: PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS
+              value: "true"
+            - name: PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP
+              value: paperless-admins
             - name: PAPERLESS_REDIS
               value: redis://valkey.redis-operator.svc.cluster.local:6379/5
             - name: PAPERLESS_DBENGINE

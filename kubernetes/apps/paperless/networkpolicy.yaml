@@ -65,6 +65,12 @@ spec:
         - ports:
             - port: "9998"
               protocol: TCP
+    - toFQDNs:
+        - matchName: "kc.alialjaffer.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
     - toEntities:
         - world
       toPorts:

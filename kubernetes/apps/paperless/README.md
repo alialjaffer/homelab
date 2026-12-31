@@ -28,6 +28,14 @@ Private only (never exposed on the public Cloudflare tunnel):
 - **Database**: CloudNativePG cluster `paperless-db` (PostgreSQL 17, 5Gi
   Longhorn PVC) with continuous WAL archiving and nightly base backups to R2
   (`s3://homelab-cnpg/paperless-db`).
+- **Authentication (Keycloak OIDC)**: Integrated with Keycloak `homelab` realm
+  (`https://kc.alialjaffer.com/realms/homelab`, client `paperless`, PKCE S256)
+  via `django-allauth` (`allauth.socialaccount.providers.openid_connect`).
+  Members of the `paperless-admins` Keycloak group receive superuser/staff
+  access (`PAPERLESS_SOCIAL_ACCOUNT_SYNC_SUPERUSER_GROUP=paperless-admins`).
+  Local admin login and REST API token auth remain enabled for emergency access
+  and automation. The OIDC client, `groups` mapper, and `paperless-admins` group
+  are provisioned by `paperless-client-setup.yaml` in `kubernetes/infrastructure/keycloak`.
 - **Broker**: Shared `valkey` instance in `redis-operator` (DB 5).
 - **Office conversion**: `gotenberg` (`:3000`) + `tika` (`:9998`) isolated with
   zero internet egress via CiliumNetworkPolicy.

@@ -21,6 +21,7 @@ spec:
           image: docker.io/gotenberg/gotenberg:8.38@sha256:aa552cc115db488e0f0bcb07446aac13071ad51505b642c84bb894500907b42b
           command:
             - gotenberg
+            - --api-timeout=300s # large pptx files exceed the 30s default
             - --chromium-disable-javascript=true
             - --chromium-allow-list=^file:///tmp/.*
           ports:
@@ -31,7 +32,7 @@ spec:
               cpu: 100m
               memory: 256Mi
             limits:
-              memory: 1Gi
+              memory: 3Gi
           readinessProbe:
             httpGet:
               path: /health

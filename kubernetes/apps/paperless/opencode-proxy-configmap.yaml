@@ -1,0 +1,32 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-proxy-config
+  namespace: paperless
+data:
+  default.conf: |
+    server {
+        listen 127.0.0.1:8081;
+        resolver 10.96.0.10 valid=30s ipv6=off;
+        client_max_body_size 10m;
+
+        location = /healthz {
+            access_log off;
+            return 200 "ok\n";
+        }
+
+        location ~ ^/v1/(.*)$ {
+            set $upstream https://opencode.ai;
+            proxy_pass $upstream/inference/go/openai/v1/$1$is_args$args;
+            proxy_ssl_server_name on;
+            proxy_ssl_name opencode.ai;
+            proxy_set_header Host opencode.ai;
+            proxy_set_header x-opencode-session "ses_paperless_ngx";
+            proxy_http_version 1.1;
+            proxy_set_header Connection "";
+            proxy_buffering off;
+            proxy_read_timeout 180s;
+            proxy_send_timeout 180s;
+        }
+    }

@@ -1,0 +1,24 @@
+---
+# Classic per-ingress Tailscale proxy mode (no tailscale.com/proxy-group
+# annotation). Works immediately under the member -> tag:k8s grant without
+# adding a new svc: entry in policy.hujson.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: paperless-tailnet
+  namespace: paperless
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - paperless
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: paperless
+                port:
+                  number: 80

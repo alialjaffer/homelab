@@ -1,0 +1,194 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: paperless
+  namespace: paperless
+  labels:
+    app: paperless
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: paperless
+  template:
+    metadata:
+      labels:
+        app: paperless
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - wrk2
+      containers:
+        - name: paperless
+          image: harbor.alialjaffer.com/mirror/paperless-ngx:3.6.3@sha256:b89a80ab0557f69a9cb8c99d2cc410654761cc7c39015fad16f1a2546fe0e801
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - name: PAPERLESS_PORT
+              value: "8000"
+            - name: PAPERLESS_TIME_ZONE
+              value: Asia/Riyadh
+            - name: PAPERLESS_URL
+              value: https://paperless.alialjaffer.com
+            - name: PAPERLESS_ALLOWED_HOSTS
+              value: paperless.alialjaffer.com,paperless.tail6c5083.ts.net,paperless.paperless.svc.cluster.local,localhost,127.0.0.1
+            - name: PAPERLESS_CSRF_TRUSTED_ORIGINS
+              value: https://paperless.alialjaffer.com,https://paperless.tail6c5083.ts.net
+            - name: PAPERLESS_CORS_ALLOWED_HOSTS
+              value: https://paperless.alialjaffer.com,https://paperless.tail6c5083.ts.net
+            - name: PAPERLESS_REDIS
+              value: redis://valkey.redis-operator.svc.cluster.local:6379/5
+            - name: PAPERLESS_DBENGINE
+              value: postgresql
+            - name: PAPERLESS_DBHOST
+              value: paperless-db-rw
+            - name: PAPERLESS_DBPORT
+              value: "5432"
+            - name: PAPERLESS_DBNAME
+              value: paperless
+            - name: PAPERLESS_DBUSER
+              value: paperless
+            - name: PAPERLESS_TIKA_ENABLED
+              value: "1"
+            - name: PAPERLESS_TIKA_GOTENBERG_ENDPOINT
+              value: http://gotenberg:3000
+            - name: PAPERLESS_TIKA_ENDPOINT
+              value: http://tika:9998
+            - name: PAPERLESS_OCR_LANGUAGE
+              value: eng+ara
+            - name: PAPERLESS_OCR_LANGUAGES
+              value: ara
+            - name: PAPERLESS_OCR_MODE
+              value: skip
+            - name: PAPERLESS_OCR_PAGES
+              value: "50"
+            - name: PAPERLESS_TASK_WORKERS
+              value: "2"
+            - name: PAPERLESS_THREADS_PER_WORKER
+              value: "2"
+            - name: PAPERLESS_WEBSERVER_WORKERS
+              value: "2"
+            - name: PAPERLESS_AI_ENABLED
+              value: "true"
+            - name: PAPERLESS_AI_LLM_BACKEND
+              value: openai-like
+            - name: PAPERLESS_AI_LLM_MODEL
+              value: deepseek-v4.1-flash
+            - name: PAPERLESS_AI_LLM_ENDPOINT
+              value: http://127.0.0.1:8081/v1
+            - name: PAPERLESS_AI_LLM_ALLOW_INTERNAL_ENDPOINTS
+              value: "true"
+            - name: PAPERLESS_AI_LLM_EXTRA_PARAMS
+              value: '{"reasoning_effort": "none"}'
+            - name: PAPERLESS_AI_LLM_REQUEST_TIMEOUT
+              value: "120"
+            - name: PAPERLESS_AI_LLM_EMBEDDING_BACKEND
+              value: huggingface
+            - name: PAPERLESS_AI_LLM_EMBEDDING_MODEL
+              value: sentence-transformers/all-MiniLM-L6-v2
+          envFrom:
+            - secretRef:
+                name: paperless-secret
+          volumeMounts:
+            - name: data
+              mountPath: /usr/src/paperless/data
+            - name: media
+              mountPath: /usr/src/paperless/media
+            - name: consume
+              mountPath: /usr/src/paperless/consume
+            - name: export
+              mountPath: /usr/src/paperless/export
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              memory: 4Gi
+          startupProbe:
+            httpGet:
+              path: /accounts/login/
+              port: 8000
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /accounts/login/
+              port: 8000
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /accounts/login/
+              port: 8000
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            periodSeconds: 30
+            timeoutSeconds: 5
+        - name: opencode-go-proxy
+          image: docker.io/nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+          volumeMounts:
+            - name: opencode-proxy-config
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          readinessProbe:
+            exec:
+              command:
+                - /usr/bin/wget
+                - -q
+                - --spider
+                - http://127.0.0.1:8081/healthz
+            initialDelaySeconds: 2
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            exec:
+              command:
+                - /usr/bin/wget
+                - -q
+                - --spider
+                - http://127.0.0.1:8081/healthz
+            initialDelaySeconds: 5
+            periodSeconds: 20
+            timeoutSeconds: 3
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: paperless-data
+        - name: media
+          persistentVolumeClaim:
+            claimName: paperless-media
+        - name: consume
+          emptyDir: {}
+        - name: export
+          emptyDir: {}
+        - name: opencode-proxy-config
+          configMap:
+            name: opencode-proxy-config

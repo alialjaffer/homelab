@@ -92,6 +92,7 @@ AMD Ryzen 7 7800X3D, 32GB RAM, RTX 4070 Ti Super, 3x 2TB NVMe, dual-boots Fedora
 - **fai** - personal task tracker / Kanban / notes (Next.js frontend, Go backend, CNPG Postgres, ReadWriteMany Longhorn PVC for attachments); the backend validates Keycloak JWTs itself, so it does not sit behind oauth2-proxy. Telegram voice notes are transcribed by `stt`
 - **stt** - self-hosted Speaches/faster-whisper speech-to-text on CPU, English-only model, used by `fai`
 - **grooszy** - private expense analysis app (web + API, CNPG Postgres)
+- **paperless** - self-hosted Paperless-ngx (v3.6.3) document archive (CNPG Postgres, shared Valkey, Gotenberg + Apache Tika for Office docs, `eng+ara` OCR, native AI powered by OpenCode Go via a loopback session-header proxy sidecar + local HuggingFace RAG embeddings); LAN + Tailnet only. See [kubernetes/apps/paperless](kubernetes/apps/paperless/README.md).
 - **cloudflared** - Cloudflare Tunnel for public traffic
 - **arc** - GitHub Actions self-hosted runners for `chat-gateway`, `grooszy`, `excalidraw` and `fai`'s build CI (fai release stays hosted; toolchain image built in CI and served through Harbor)
 - **longhorn-backup** - scheduled PV backups to Cloudflare R2 (`offsite` group, Longhorn RecurringJob)

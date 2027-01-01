@@ -5,7 +5,6 @@ resources:
   - namespace.yaml
   - pvc.yaml
   - rex-ssh.sealed.yaml
-  - rex-op.sealed.yaml
   - statefulset.yaml
   - service.yaml
   - networkpolicy.yaml

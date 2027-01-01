@@ -63,9 +63,6 @@ spec:
             - name: ssh-key
               mountPath: /run/secrets/rex-ssh
               readOnly: true
-            - name: op-token
-              mountPath: /run/secrets/rex-op
-              readOnly: true
             - name: authorized-keys
               mountPath: /etc/rex-dev/authorized_keys
               subPath: authorized_keys
@@ -102,10 +99,6 @@ spec:
         - name: ssh-key
           secret:
             secretName: rex-ssh
-            defaultMode: 0400
-        - name: op-token
-          secret:
-            secretName: rex-op
             defaultMode: 0400
         - name: authorized-keys
           configMap:

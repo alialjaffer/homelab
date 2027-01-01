@@ -6,9 +6,9 @@ if timeout 120 apk add --root "$root" --initdb --usermode --no-cache --no-script
     --keys-dir /etc/apk/keys \
     --repository https://dl-cdn.alpinelinux.org/alpine/edge/main \
     openssh-client-default &&
-  lib="$root/lib:$root/usr/lib" &&
-  "$root/lib/ld-musl-x86_64.so.1" --library-path "$lib" "$root/usr/bin/ssh" -Q key-sig | grep -qx ssh-mldsa44-ed25519; then
-  "$root/lib/ld-musl-x86_64.so.1" --library-path "$lib" "$root/usr/bin/ssh" -V
+  # ssh itself does not start here: this image has no account for the pod's UID.
+  "$root/lib/ld-musl-x86_64.so.1" --library-path "$root/lib:$root/usr/lib" --list "$root/usr/bin/ssh" &&
+  grep -q ssh-mldsa44-ed25519 "$root/usr/bin/ssh"; then
   touch "$root/.ready"
 else
   echo "OpenSSH install failed. The pod will use the client in its image." >&2

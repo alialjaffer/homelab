@@ -14,12 +14,7 @@ Only `ssh-mldsa44-ed25519` keys work. To add a machine, put its public key in `a
 ## First start
 
 1. Add the public key to GitHub: `ssh rex cat /run/secrets/rex-ssh/id_ecdsa.pub`. The pod then clones `~/agents` and the dotfiles within a minute.
-2. Sign in to 1Password, then apply the dotfiles.
-   ```sh
-   op account add
-   eval $(op signin)
-   chezmoi init --apply
-   ```
+2. Apply the dotfiles: `chezmoi init --apply`.
 
 ## Image
 

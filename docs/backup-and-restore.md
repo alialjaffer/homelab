@@ -180,7 +180,7 @@ kubectl delete namespace umami-restore
 
 Create a volume from the backup, bind a static PV to it, and mount it in a pod
 with the fenced frontend off. Take the backup name and volume name from the
-backup list above; the values below are illustrative.
+backup list above.
 
 ```yaml
 apiVersion: longhorn.io/v1beta2
@@ -191,7 +191,7 @@ metadata:
 spec:
   size: "2147483648"
   numberOfReplicas: 2
-  fromBackup: "s3://homelab-longhorn@auto/?backup=backup-5932281a0abf40af&volume=pvc-364a5693-5c64-4196-b85c-789cad01db46"
+  fromBackup: "s3://homelab-longhorn@auto/?backup=<backup-name>&volume=<volume-name>"
   accessMode: rwo
   disableFrontend: true
 ```

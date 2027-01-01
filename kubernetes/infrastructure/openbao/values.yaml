@@ -1,0 +1,47 @@
+global:
+  tlsDisable: true
+injector:
+  enabled: false
+server:
+  authDelegator:
+    enabled: false
+  affinity: ""
+  resources:
+    requests:
+      cpu: 25m
+      memory: 192Mi
+    limits:
+      memory: 512Mi
+  dataStorage:
+    size: 2Gi
+    storageClass: longhorn
+    labels:
+      recurring-job-group.longhorn.io/offsite: enabled
+      recurring-job.longhorn.io/source: enabled
+  ha:
+    enabled: true
+    replicas: 1
+    disruptionBudget:
+      enabled: false
+    raft:
+      enabled: true
+      setNodeId: true
+      config: |
+        ui = true
+        api_addr = "https://bao.alialjaffer.com"
+        listener "tcp" {
+          tls_disable = 1
+          address = "[::]:8200"
+          cluster_address = "[::]:8201"
+        }
+        storage "raft" {
+          path = "/openbao/data"
+        }
+        service_registration "kubernetes" {}
+        audit "file" "stdout" {
+          options {
+            file_path = "stdout"
+          }
+        }
+ui:
+  enabled: true

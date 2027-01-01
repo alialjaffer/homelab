@@ -1,0 +1,17 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: passbolt-db-backup
+  namespace: passbolt
+spec:
+  schedule: "0 45 2 * * *"
+  cluster:
+    name: passbolt-db
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+    parameters:
+      barmanObjectName: passbolt-db-archive
+  immediate: true
+  target: prefer-standby

@@ -20,4 +20,6 @@ resources:
   - keycloak-smtp-secret.sealed.yaml
   - keycloak-oauth2-proxy-secret.sealed.yaml
   - tailscale-oidc-secret.sealed.yaml
+  - openbao-oidc-secret.sealed.yaml
+  - openbao-client-setup.yaml
   - networkpolicy.yaml

@@ -22,6 +22,8 @@ spec:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": vaultwarden
         - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": passbolt
+        - matchLabels:
             "k8s:io.kubernetes.pod.namespace": argocd
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": fai

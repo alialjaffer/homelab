@@ -35,4 +35,4 @@ Only `/home/dev` survives a restart. Add system packages to `image/Dockerfile` a
 ## Security
 
 - The Docker sidecar is privileged. Anyone who can log in can get root on the node.
-- The network policy allows DNS, the internet, and Vaultwarden. It blocks the LAN and the rest of the tailnet.
+- The network policy allows only DNS, the internet, and Vaultwarden. Cilium does not enforce it while `policyAuditMode` is `true` in `kubernetes/bootstrap/cilium/values.yaml`, so the pod can also reach the LAN.

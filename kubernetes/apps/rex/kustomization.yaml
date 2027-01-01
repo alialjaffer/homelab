@@ -8,6 +8,7 @@ resources:
   - statefulset.yaml
   - service.yaml
   - networkpolicy.yaml
+  - rbac-runner.yaml
 configMapGenerator:
   - name: rex-authorized-keys
     namespace: rex

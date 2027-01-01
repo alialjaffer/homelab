@@ -201,7 +201,19 @@ kubectl apply -f kubernetes/argocd/apps/infrastructure.yaml
 kubectl apply -f kubernetes/argocd/apps/workloads.yaml
 ```
 
-ArgoCD syncs everything from Git. Watch progress:
+ArgoCD syncs everything from Git, except the AppProjects in
+`kubernetes/argocd/projects/`. No Application manages them.
+
+> **Warning:** After you change an AppProject, apply it by hand. This includes
+> adding a chart repo to `sourceRepos`. If you do not, the Application that uses
+> the new repo fails with `application repo ... is not permitted in project`.
+>
+> ```bash
+> kubectl diff -f kubernetes/argocd/projects/infrastructure.yaml
+> kubectl apply -f kubernetes/argocd/projects/infrastructure.yaml
+> ```
+
+Watch progress:
 
 ```bash
 kubectl -n argocd get applications -w

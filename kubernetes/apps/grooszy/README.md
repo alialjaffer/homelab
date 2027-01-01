@@ -4,38 +4,18 @@ Private expense analysis application on Kubernetes.
 
 ## Required Secrets
 
-The following Kubernetes Secrets must be created and sealed before deploying:
+The secrets live in the 1Password vault `eso-vault`. ExternalSecrets in this
+directory copy them into the `grooszy` namespace. Create each item before you
+deploy. See `kubernetes/infrastructure/external-secrets/README.md` for the item
+format.
 
-### grooszy-postgres
-
-PostgreSQL credentials for the CNPG cluster bootstrap. Create with:
-
-```
-kubectl create secret generic grooszy-postgres \
-  --from-literal=username=grooszy \
-  --from-literal=password=GENERATED_PASSWORD \
-  -n grooszy --dry-run=client -o yaml | \
-  kubeseal -f - > grooszy-postgres.sealed.yaml
-```
-
-### grooszy-api
-
-API environment variables. Create with:
-
-```
-kubectl create secret generic grooszy-api \
-  --from-literal=DATABASE_URL='postgres://grooszy:PASSWORD@grooszy-db-rw.grooszy.svc.cluster.local:5432/grooszy?sslmode=require' \
-  --from-literal=OIDC_ISSUER='https://KEYCLOAK_URL/realms/homelab' \
-  --from-literal=OIDC_OWNER_SUBJECT='USER_SUBJECT_FROM_KEYCLOAK' \
-  --from-literal=MAX_UPLOAD_BYTES=16777216 \
-  --from-literal=EXPENSE_EXPLAIN_PROVIDER='' \
-  --from-literal=EXPENSE_EXPLAIN_BASE_URL='' \
-  --from-literal=EXPENSE_EXPLAIN_MODEL='' \
-  --from-literal=EXPENSE_EXPLAIN_API_KEY='' \
-  --from-literal=EXPENSE_EXPLAIN_TIMEOUT=30 \
-  -n grooszy --dry-run=client -o yaml | \
-  kubeseal -f - > grooszy-api.sealed.yaml
-```
+| 1Password item | Kubernetes Secret | Fields |
+| --- | --- | --- |
+| `grooszy-grooszy-postgres` | `grooszy-postgres` | `username`, `password` (CNPG bootstrap) |
+| `grooszy-grooszy-api` | `grooszy-api` | `DATABASE_URL`, `GROOSZY_EXPLAIN_API_KEY`, `GROOSZY_EXPLAIN_BASE_URL`, `GROOSZY_EXPLAIN_MODEL`, `GROOSZY_EXPLAIN_PROVIDER`, `GROOSZY_EXPLAIN_TIMEOUT`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID`, `OIDC_ISSUER`, `OIDC_OWNER_SUBJECT`, `REMINDER_TZ`, `SMTP_ADDR`, `SMTP_FROM` |
+| `grooszy-grooszy-web` | `grooszy-web` | see the item |
+| `grooszy-grooszy-chat` | `grooszy-chat` | see the item |
+| `grooszy-grooszy-db-archive` | `grooszy-db-archive` | R2 credentials for CNPG `barman-cloud` |
 
 ## Images
 

@@ -1,9 +1,9 @@
 # Backup and Restore
 
-Honestly, if there's one thing you do for this cluster, make it these backups. Lose the Sealed Secrets key and every `.sealed.yaml` file in this repo is gone forever. Same with the SOPS age key - no key, no Talos machine configs.
+Honestly, if there's one thing you do for this cluster, make it these backups. Most app secrets now live in the 1Password vault `eso-vault` and reach the cluster through External Secrets Operator. The Sealed Secrets key still protects the few `.sealed.yaml` files that are left, including the 1Password service account token that ESO needs to start. Same with the SOPS age key - no key, no Talos machine configs.
 
 > [!WARNING]
-> Loss of the Sealed Secrets key makes all `.sealed.yaml` files in this repository unreadable.
+> Loss of the Sealed Secrets key makes all `.sealed.yaml` files in this repository unreadable. This includes `onepassword-service-account.sealed.yaml`. Without it, ESO cannot read 1Password until you create and seal a new service account token (see `kubernetes/infrastructure/external-secrets/README.md`).
 
 > [!WARNING]
 > Loss of the SOPS age key makes all encrypted Talos machine configs unreadable. You cannot rebuild the cluster without it.
@@ -235,7 +235,7 @@ Make sure the Sealed Secrets controller is running and you have `sealed-secrets-
    rm sealed-secrets-master-key.yaml
    ```
 
-6. Check that SealedSecrets are readable.
+6. Check that the remaining SealedSecrets are readable.
 
    ```bash
    kubectl get sealedsecret -A
@@ -243,7 +243,7 @@ Make sure the Sealed Secrets controller is running and you have `sealed-secrets-
 
    The `AGE` column must show a value. A blank means the controller did not unseal the secret.
 
-All SealedSecrets are now readable. ArgoCD can sync.
+All SealedSecrets are now readable. ArgoCD can sync. ESO reads the service account token and then creates every other Secret from 1Password.
 
 ---
 

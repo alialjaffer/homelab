@@ -20,7 +20,7 @@ Both query the `Umami` Grafana datasource, which connects as `grafana_ro`.
 
 - `grafana_ro` is a login role with `SELECT` only. It is created by the CNPG
   operator from the `managed.roles` block in `cnpg-cluster.yaml`, and the
-  password comes from `umami-grafana-ro.sealed.yaml`.
+  password comes from the 1Password item `umami-umami-grafana-ro`.
 - `grafana-ro-grants.yaml` runs as an Argo CD PostSync hook. It grants `SELECT`
   on all tables and default privileges, so tables added by an Umami upgrade are
   readable without another change.
@@ -28,7 +28,7 @@ Both query the `Umami` Grafana datasource, which connects as `grafana_ro`.
   `networkpolicy.yaml`, restricted to the Grafana pod.
 - The Grafana datasource itself is in
   `kubernetes/infrastructure/monitoring/values.yaml`, and its password is
-  `grafana-umami-db.sealed.yaml` in the same directory. The password reaches
+  the 1Password item `monitoring-grafana-umami-db`. The password reaches
   Grafana as an environment variable, so after rotating it run
   `kubectl -n monitoring rollout restart deploy/monitoring-grafana`.
 

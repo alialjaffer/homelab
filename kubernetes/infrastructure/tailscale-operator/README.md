@@ -4,7 +4,8 @@ Tailscale Kubernetes operator. No subnet router: the LAN is not advertised, so
 tailnet devices reach the cluster through the operator proxies and Ingresses
 only.
 
-- `operator-oauth.sealed.yaml`: precreated OAuth credentials Secret. The chart
+- `operator-oauth.externalsecret.yaml`: precreated OAuth credentials Secret,
+  from the 1Password item `tailscale-operator-oauth`. The chart
   mounts a fixed-name Secret `operator-oauth` with keys `client_id` and
   `client_secret` whenever the `oauth` value block is empty, so the credentials
   never enter `values.yaml`. The client is scoped to `tag:k8s-operator`.

@@ -44,10 +44,11 @@ Private only (never exposed on the public Cloudflare tunnel):
 
 ## Rotating secrets
 
-All secrets are SealedSecrets encrypted with `kubeseal`:
+All secrets come from 1Password through ExternalSecrets. To rotate one, change
+its 1Password item. See `kubernetes/infrastructure/external-secrets/README.md`.
 
-- `paperless-postgres.sealed.yaml`: CNPG database owner credentials (`username`, `password`)
-- `paperless-secret.sealed.yaml`: `PAPERLESS_SECRET_KEY`, `PAPERLESS_DBPASS`,
+- `paperless-postgres.externalsecret.yaml` (item `paperless-paperless-postgres`): CNPG database owner credentials (`username`, `password`)
+- `paperless-secret.externalsecret.yaml` (item `paperless-paperless-secret`): `PAPERLESS_SECRET_KEY`, `PAPERLESS_DBPASS`,
   `PAPERLESS_ADMIN_USER`, `PAPERLESS_ADMIN_PASSWORD`, `PAPERLESS_ADMIN_MAIL`,
-  and `PAPERLESS_AI_LLM_API_KEY` (OpenCode Go key)
-- `objectstore-secret.sealed.yaml`: R2 credentials for CNPG `barman-cloud`
+  `PAPERLESS_AI_LLM_API_KEY` (OpenCode Go key), and `PAPERLESS_SOCIALACCOUNT_PROVIDERS`
+- `objectstore-secret.externalsecret.yaml` (item `paperless-paperless-db-archive`): R2 credentials for CNPG `barman-cloud`

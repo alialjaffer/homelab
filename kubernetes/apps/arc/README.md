@@ -11,7 +11,7 @@ on GitHub-hosted runners because it needs macOS/Windows).
   `arc-runner-excalidraw`, `arc-runner-fai`: one
   `gha-runner-scale-set` each. The release name is also the `runs-on:` label.
 - Auth is the `update-manifests-homelab` GitHub App
-  (`github-app.sealed.yaml`); it needs **Administration: Read and write** and
+  (`github-app.externalsecret.yaml`, 1Password item `arc-runners-github-app`); it needs **Administration: Read and write** and
   must be installed on the repo.
 - `arc-runners` is labelled `pod-security.kubernetes.io/enforce: privileged`
   because the dind sidecar is privileged.

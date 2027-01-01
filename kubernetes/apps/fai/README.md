@@ -30,14 +30,14 @@ the deployment wiring differs.
 
 ## Secrets
 
-- `fai-postgres.sealed.yaml` — CNPG bootstrap credentials (`username`/`password`).
-- `fai-secret.sealed.yaml` — `DATABASE_URL` (same password as above, a manually
+- `fai-postgres.externalsecret.yaml` (1Password item `fai-fai-postgres`): CNPG bootstrap credentials (`username`/`password`).
+- `fai-secret.externalsecret.yaml` (1Password item `fai-fai-secret`): `DATABASE_URL` (same password as above, a manually
   constructed connection string — CNPG's own bootstrap secret isn't referenced
   directly, matching the `umami` convention), OIDC config, the live Jira
   credentials + default project/status map, the AI settings (`opencode-go` with
   `deepseek-v4.1-flash` first, free `deepseek-v4.1-flash-free` through
   `opencode-zen` as the fallback), the ntfy publisher credentials (shared with
-  `kubernetes/infrastructure/ntfy`'s own sealed secret), and the
+  `kubernetes/infrastructure/ntfy`'s own secret), and the
   `smtp-relay.mail.svc.cluster.local:587` settings used for reminder emails
   (no SMTP credentials — the relay holds the upstream ones), plus `ICS_TOKEN` and
   `PUBLIC_URL` for the read-only calendar feed. It also holds the Telegram

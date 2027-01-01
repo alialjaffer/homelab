@@ -46,6 +46,17 @@ type and labels in `spec.target.template`.
 ESO only reads from 1Password. It never writes back unless you add a
 PushSecret.
 
+## Change a secret value
+
+1. Edit the field in the 1Password item.
+2. Make ESO read it now, instead of at the next hourly refresh:
+
+   ```bash
+   kubectl -n <namespace> annotate externalsecret <name> force-sync=$(date +%s) --overwrite
+   ```
+
+3. Restart the pods that read the Secret as environment variables.
+
 ## Service account token
 
 The token is in `onepassword-service-account.sealed.yaml`. It stays a

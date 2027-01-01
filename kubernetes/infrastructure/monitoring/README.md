@@ -5,7 +5,7 @@
   - Thanos (sidecar, storegateway, compactor) and Loki use GCS (bucket `alialjaffer-homelab`, shared with Longhorn backups), not an in-cluster MinIO.
   - kubelet/cAdvisor scrape (port 10250) is modeled as Cilium host/remote-node entities, not a namespace selector, it scrapes node IPs directly.
   - GitHub API egress for grafana-github-datasource is assumed to be `api.github.com:443` (standard for that plugin), not confirmed live. Confirm via audit-mode logs if the datasource gets exercised.
-- `values.yaml`: static Grafana admin credentials come from a SealedSecret rather than the chart's auto-generated password. Without `admin.existingSecret`, the chart uses Helm's `lookup` to try to reuse the existing password on every render, but ArgoCD's repo-server doesn't have reliable live-cluster access, so `lookup` intermittently comes back empty and silently re-randomizes the password.
+- `values.yaml`: static Grafana admin credentials come from an ExternalSecret (1Password item `monitoring-grafana-admin-credentials`) rather than the chart's auto-generated password. Without `admin.existingSecret`, the chart uses Helm's `lookup` to try to reuse the existing password on every render, but ArgoCD's repo-server doesn't have reliable live-cluster access, so `lookup` intermittently comes back empty and silently re-randomizes the password.
 
 ## Long-term metrics storage (Thanos)
 
@@ -127,8 +127,8 @@ The failure was silent for ~2 months, so prevention is layered:
    `thanos.objectStorageConfigFile` (a mounted file) if a hot-reloadable setup is
    ever wanted.
 4. **Keep the DR password in git.** If Velero (or any repo-password-gated tool) is
-   ever reintroduced, its repository password must be a SealedSecret in the repo
-   *before* the namespace can be deleted, or its backups are write-only.
+   ever reintroduced, its repository password must be stored outside the cluster (a 1Password
+   item in `eso-vault`) *before* the namespace can be deleted, or its backups are write-only.
 5. **The recovery toolkit validates and self-labels now (2026-10-17).**
    `upload_blocks.sh` checks TSDB magic bytes on `index` and `chunks/000001`
    and injects `thanos.labels` before every upload — both were missing before

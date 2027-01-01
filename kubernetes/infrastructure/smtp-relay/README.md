@@ -68,7 +68,7 @@ to `smtp-relay.mail.svc.cluster.local:587` (no credentials):
 | ArgoCD Notifications | `kubernetes/bootstrap/argocd/values.yaml` |
 | Keycloak | `kubernetes/infrastructure/keycloak/keycloak-realm-*.yaml` |
 
-The senders' per-app `*-smtp-secret` SealedSecrets are now unused and can be
+The senders' per-app `*-smtp-secret` Secrets are now unused and can be
 pruned once this has been in place for a while.
 
 ### Caveats
@@ -86,5 +86,7 @@ pruned once this has been in place for a while.
 ## Credentials
 
 `RELAYHOST_PASSWORD` is the Resend API key, stored as
-`smtp-relay-resend.sealed.yaml` (SealedSecret). It is currently the same key
-the applications used individually; rotating it means re-sealing this file.
+the 1Password item `mail-smtp-relay-resend`, delivered by
+`smtp-relay-resend.externalsecret.yaml`. It is currently the same key the
+applications used individually. To rotate it, change the 1Password item. See
+`kubernetes/infrastructure/external-secrets/README.md`.

@@ -14,7 +14,7 @@
   so both realms exist as soon as Keycloak comes up. An import only *creates* a
   realm, it never updates one that already exists, so runtime edits are not
   reverted and spec changes require deleting/re-creating the realm to take effect.
-- `keycloak-smtp-secret.sealed.yaml`: the Resend SMTP password, consumed by both realm imports through `spec.placeholders`.
+- `keycloak-smtp-secret.externalsecret.yaml`: the Resend SMTP password (1Password item `keycloak-keycloak-smtp-secret`), consumed by both realm imports through `spec.placeholders`.
   Only the password is secret, the username is literally `resend`.
 - `postgres-cluster.yaml`: CNPG auto-generates app credentials into the
   `keycloak-db-app` Secret (keys: username, password, dbname, host, port, uri, ...).
@@ -42,7 +42,7 @@
   public Cloudflare tunnel, and is not Cloudflare-proxied.
 - `keycloak-realm-homelab.yaml` declares the shared `oauth2-proxy` OIDC client
   used by the per-app auth gate (`kubernetes/components/oauth2-proxy`), with its
-  secret injected from `keycloak-oauth2-proxy-secret.sealed.yaml` through a
+  secret injected from `keycloak-oauth2-proxy-secret.externalsecret.yaml` through a
   placeholder. Same re-import rule as the SMTP block: because realm import skips
   an existing realm, the client only lands automatically on a fresh `homelab`
   realm. On a live one, add it by hand (Clients -> Create client, id

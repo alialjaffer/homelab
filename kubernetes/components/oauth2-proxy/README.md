@@ -27,7 +27,7 @@ Cilium upgrades.
 
 The OIDC client is declared in the `homelab` realm
 (`kubernetes/infrastructure/keycloak/keycloak-realm-homelab.yaml`): client id
-`oauth2-proxy`, secret from the `keycloak-oauth2-proxy-secret` SealedSecret.
+`oauth2-proxy`, secret from the 1Password item `keycloak-keycloak-oauth2-proxy-secret`.
 Keycloak matches redirect URIs **exactly** (wildcards in the host are not
 supported), so each app registers its own
 `https://<app>.alialjaffer.com/oauth2/callback` — currently `ntfy` and `excalidraw`. All
@@ -60,7 +60,7 @@ instances share the client, so every app gets SSO off the same session cookie.
    namespace: myapp
    resources:
      - oauth2-proxy-config.yaml
-     - oauth2-proxy-secret.sealed.yaml
+     - oauth2-proxy-secret.externalsecret.yaml
    components:
      - ../../components/oauth2-proxy
    ```
@@ -81,24 +81,36 @@ instances share the client, so every app gets SSO off the same session cookie.
      OAUTH2_PROXY_EMAIL_DOMAINS: "*"
    ```
 
-4. `oauth2-proxy-secret.sealed.yaml` — seal the shared credentials into the
-   **app's** namespace (SealedSecrets are namespaced). The canonical values live
-   in `keycloak-oauth2-proxy-secret` in the `keycloak` namespace, so read them
-   out and re-seal:
+4. `oauth2-proxy-secret.externalsecret.yaml`: an ExternalSecret that builds the
+   Secret in the **app's** namespace from the shared 1Password item
+   `keycloak-keycloak-oauth2-proxy-secret`:
 
-   ```bash
-   CLIENT_SECRET=$(kubectl -n keycloak get secret keycloak-oauth2-proxy-secret \
-     -o jsonpath='{.data.CLIENT_SECRET}' | base64 -d)
-   COOKIE_SECRET=$(kubectl -n keycloak get secret keycloak-oauth2-proxy-secret \
-     -o jsonpath='{.data.COOKIE_SECRET}' | base64 -d)
-
-   kubectl create secret generic oauth2-proxy-secret -n myapp \
-     --from-literal=OAUTH2_PROXY_CLIENT_ID=oauth2-proxy \
-     --from-literal=OAUTH2_PROXY_CLIENT_SECRET="$CLIENT_SECRET" \
-     --from-literal=OAUTH2_PROXY_COOKIE_SECRET="$COOKIE_SECRET" \
-     --dry-run=client -o yaml \
-     | kubeseal --cert pub-sealed-secrets.pem --scope namespace-wide -o yaml \
-     > kubernetes/apps/myapp/oauth2-proxy-secret.sealed.yaml
+   ```yaml
+   ---
+   apiVersion: external-secrets.io/v1
+   kind: ExternalSecret
+   metadata:
+     name: oauth2-proxy-secret
+   spec:
+     refreshInterval: 1h
+     secretStoreRef:
+       kind: ClusterSecretStore
+       name: onepassword
+     target:
+       name: oauth2-proxy-secret
+       creationPolicy: Owner
+       template:
+         data:
+           OAUTH2_PROXY_CLIENT_ID: oauth2-proxy
+           OAUTH2_PROXY_CLIENT_SECRET: "{{ .clientSecret }}"
+           OAUTH2_PROXY_COOKIE_SECRET: "{{ .cookieSecret }}"
+     data:
+       - secretKey: clientSecret
+         remoteRef:
+           key: keycloak-keycloak-oauth2-proxy-secret/CLIENT_SECRET
+       - secretKey: cookieSecret
+         remoteRef:
+           key: keycloak-keycloak-oauth2-proxy-secret/COOKIE_SECRET
    ```
 
    The cookie secret is the same across apps on purpose: it is what makes one

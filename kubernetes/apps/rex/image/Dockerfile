@@ -11,10 +11,16 @@ RUN dnf -y --setopt=install_weak_deps=False upgrade && \
       docker-cli docker-buildx docker-compose helm k9s kubernetes1.36-client kustomize \
       chezmoi openssh-clients openssh-server && \
     curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh && \
+    rpm --import https://downloads.1password.com/linux/keys/1password.asc && \
+    printf '%s\n' '[1password]' name=1Password enabled=1 gpgcheck=1 repo_gpgcheck=1 \
+      'baseurl=https://downloads.1password.com/linux/rpm/stable/$basearch' \
+      gpgkey=https://downloads.1password.com/linux/keys/1password.asc \
+      > /etc/yum.repos.d/1password.repo && \
+    dnf -y install 1password-cli && \
     dnf clean all
 
 RUN npm install -g --prefix /usr/local \
-      @anthropic-ai/claude-code @bitwarden/cli @earendil-works/pi-coding-agent bun && \
+      @anthropic-ai/claude-code @earendil-works/pi-coding-agent bun && \
     npm cache clean --force && \
     curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin
 

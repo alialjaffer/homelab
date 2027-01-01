@@ -41,3 +41,9 @@ spec:
         - ports:
             - port: "587"
               protocol: TCP
+    - toFQDNs:
+        - matchName: "kc.alialjaffer.com"
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

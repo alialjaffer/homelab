@@ -9,4 +9,5 @@ resources:
   - ingress-tailnet.yaml
   - vaultwarden-secret.sealed.yaml
   - vaultwarden-smtp-secret.sealed.yaml
+  - vaultwarden-sso-secret.sealed.yaml
   - networkpolicy.yaml

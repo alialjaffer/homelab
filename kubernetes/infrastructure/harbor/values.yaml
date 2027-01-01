@@ -38,7 +38,7 @@ persistence:
     registry:
       existingClaim: harbor-registry-rwx
       storageClass: longhorn
-      size: 50Gi
+      size: 100Gi
     jobservice:
       jobLog:
         storageClass: longhorn

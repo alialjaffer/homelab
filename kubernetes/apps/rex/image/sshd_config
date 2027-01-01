@@ -11,4 +11,4 @@ KbdInteractiveAuthentication no
 UsePAM no
 PidFile none
 Subsystem sftp internal-sftp
-SetEnv DOCKER_HOST=unix:///run/docker/docker.sock PATH=/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/home/linuxbrew/.linuxbrew/bin
+SetEnv DOCKER_HOST=unix:///run/docker/docker.sock PNPM_HOME=/home/dev/.local/share/pnpm PATH=/home/dev/.local/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/home/dev/go/bin:/home/dev/.cargo/bin:/home/dev/.bun/bin:/home/dev/.local/share/pnpm/bin:/home/dev/.local/share/pnpm:/home/linuxbrew/.linuxbrew/bin

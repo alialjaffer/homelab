@@ -1,3 +1,13 @@
+# Not "Host": Fedora reads this file again with the final host name, and github-work would match.
+Match originalhost github.com
+  IdentityFile ~/.ssh/github_personal
+  IdentitiesOnly yes
+
+Host github-work
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/github_work
+  IdentitiesOnly yes
+
 Host *
-  IdentityFile /run/secrets/rex-ssh/id_ecdsa
   KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com

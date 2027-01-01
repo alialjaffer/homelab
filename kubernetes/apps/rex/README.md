@@ -13,7 +13,13 @@ Only `ssh-mldsa44-ed25519` keys work. To add a machine, put its public key in `a
 
 ## First start
 
-1. Add the public key to GitHub: `ssh rex cat /run/secrets/rex-ssh/id_ecdsa.pub`. The pod then clones `~/agents` and the dotfiles within a minute.
+1. Add each public key to its GitHub account. The pod then clones `~/agents` and the dotfiles within a minute.
+
+   | Account | Public key | Clone with |
+   | --- | --- | --- |
+   | Personal | `~/.ssh/github_personal.pub` | `git@github.com:OWNER/REPO.git` |
+   | Work | `~/.ssh/github_work.pub` | `git@github-work:OWNER/REPO.git` |
+
 2. Apply the dotfiles: `chezmoi init --apply`.
 
 ## Image
@@ -24,7 +30,14 @@ Only `ssh-mldsa44-ed25519` keys work. To add a machine, put its public key in `a
 kubectl -n rex delete pod rex-0
 ```
 
-Only `/home/dev` survives a restart. Add system packages to `image/Dockerfile` and Homebrew packages to `image/Brewfile`.
+## Install tools
+
+Tools that you install with these commands survive a restart and a new image: `brew install`, `npm install -g`, `pnpm add -g`, `bun add -g`, `pipx install`, `uv tool install`, `go install`, and `cargo install`. They are on the `rex-home` volume.
+
+- Each pod start updates all Homebrew packages in the background. It also installs the packages in `image/Brewfile`.
+- Your own copy of a tool in `~/.local/bin` replaces the one in the image. The nightly build does not update it.
+- `dnf` does not work in the pod. Add system packages to `image/Dockerfile`.
+- Docker images, containers, and volumes do not survive a restart.
 
 ## Security
 

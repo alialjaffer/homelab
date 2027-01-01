@@ -1,5 +1,10 @@
 FROM registry.fedoraproject.org/fedora:45
 
+# Before 1password-cli, which takes the first free group ID. The pod runs as 1000:1000.
+RUN groupadd --gid 1000 dev && \
+    useradd --uid 1000 --gid 1000 --create-home --shell /bin/bash dev && \
+    usermod --password '*' dev
+
 RUN dnf -y --setopt=install_weak_deps=False upgrade && \
     dnf -y --setopt=install_weak_deps=False install \
       bash-completion bind-utils diffutils file findutils glibc-langpack-en hostname iproute \
@@ -22,32 +27,20 @@ RUN dnf -y --setopt=install_weak_deps=False upgrade && \
 RUN npm install -g --prefix /usr/local \
       @anthropic-ai/claude-code @earendil-works/pi-coding-agent bun && \
     npm cache clean --force && \
+    echo 'prefix=${HOME}/.local' > /etc/npmrc && \
     curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin
 
 # GitHub's host keys, fetched over HTTPS.
 RUN curl -fsSL https://api.github.com/meta | jq -er '.ssh_keys[] | "github.com " + .' \
       > /etc/ssh/ssh_known_hosts
 
-RUN useradd --uid 1000 --create-home --shell /bin/bash dev && \
-    usermod --password '*' dev && \
-    install -d -o dev -g dev /home/linuxbrew /home/linuxbrew/.linuxbrew
-
 COPY Brewfile /etc/rex-dev/Brewfile
-USER dev
-RUN git clone --depth 1 https://github.com/Homebrew/brew /home/linuxbrew/.linuxbrew/Homebrew && \
-    mkdir -p /home/linuxbrew/.linuxbrew/bin && \
-    ln -s ../Homebrew/bin/brew /home/linuxbrew/.linuxbrew/bin/brew && \
-    export HOMEBREW_NO_ANALYTICS=1 && \
-    /home/linuxbrew/.linuxbrew/bin/brew bundle install --file=/etc/rex-dev/Brewfile && \
-    /home/linuxbrew/.linuxbrew/bin/brew cleanup --prune=all -s && \
-    rm -rf /home/dev/.cache
-
-USER root
+COPY brew-sync.sh /usr/local/bin/rex-dev-brew-sync
 COPY profile.sh /etc/profile.d/rex-dev.sh
 COPY ssh_config /etc/ssh/ssh_config.d/10-rex-dev.conf
 COPY sshd_config /etc/rex-dev/sshd_config
 COPY entrypoint.sh /usr/local/bin/rex-dev-entrypoint
-RUN chmod 0755 /usr/local/bin/rex-dev-entrypoint
+RUN chmod 0755 /usr/local/bin/rex-dev-entrypoint /usr/local/bin/rex-dev-brew-sync
 
 USER dev
 WORKDIR /home/dev

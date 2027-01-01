@@ -58,6 +58,9 @@ spec:
           volumeMounts:
             - name: home
               mountPath: /home/dev
+            - name: home
+              mountPath: /home/linuxbrew/.linuxbrew
+              subPath: .linuxbrew
             - name: docker-socket
               mountPath: /run/docker
             - name: ssh-key

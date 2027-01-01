@@ -6,7 +6,7 @@ A [Rex](https://www.superlogical.com/rex/docs/linux/installation) server with de
 
 ```sh
 ssh rex
-rex hosts add rex ssh://dev@rex
+rex hosts add rex ssh://dev@rex-homelab
 ```
 
 Only `ssh-mldsa44-ed25519` keys work. To add a machine, put its public key in `authorized_keys`, push, and restart the pod.

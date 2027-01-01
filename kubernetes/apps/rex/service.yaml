@@ -5,7 +5,7 @@ metadata:
   name: rex
   namespace: rex
   annotations:
-    tailscale.com/hostname: rex
+    tailscale.com/hostname: rex-homelab
 spec:
   type: LoadBalancer
   loadBalancerClass: tailscale

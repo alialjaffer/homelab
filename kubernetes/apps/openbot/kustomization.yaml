@@ -14,3 +14,13 @@ resources:
   - networkpolicy.yaml
   - rbac-runner.yaml
   - vaultwarden-egress.yaml
+configMapGenerator:
+  - name: openbot-openssh
+    namespace: openbot
+    files:
+      - openssh/install.sh
+      - openssh/wrapper.sh
+patches:
+  - path: openssh/statefulset.patch.yaml
+    target:
+      kind: StatefulSet

@@ -195,7 +195,11 @@ runs:
 ssh -i <vault-key-path> -o IdentitiesOnly=yes user@<tailnet-ip>
 ```
 
-The image has OpenSSH 9.6. The Vault is not a hard boundary: all agents in one instance run as
+The image has OpenSSH 9.6, which cannot use ML-DSA keys. At each pod start, the `openssh` init container
+installs the current Alpine edge client, and the wrappers in `/usr/local/bin` run it. If the install
+fails, the wrappers run the image client, and ML-DSA keys do not work until the next restart.
+
+The Vault is not a hard boundary: all agents in one instance run as
 UID 1000 and can read each other's key files. Use a dedicated key per instance and Tailscale ACLs
 to limit which machines that key can reach.
 

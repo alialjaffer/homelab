@@ -1,0 +1,62 @@
+# Adds a current OpenSSH client, because the image has 9.6 and ML-DSA keys need 10.6.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: openbot
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: openssh
+          image: docker.io/library/alpine:3.24@sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b
+          command: ["sh", "/scripts/install.sh"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: openssh
+              mountPath: /opt/openssh
+            - name: openssh-scripts
+              mountPath: /scripts
+      containers:
+        - name: openbot
+          volumeMounts:
+            - name: openssh
+              mountPath: /opt/openssh
+              readOnly: true
+            - name: openssh-scripts
+              mountPath: /usr/local/bin/ssh
+              subPath: wrapper.sh
+            - name: openssh-scripts
+              mountPath: /usr/local/bin/scp
+              subPath: wrapper.sh
+            - name: openssh-scripts
+              mountPath: /usr/local/bin/sftp
+              subPath: wrapper.sh
+            - name: openssh-scripts
+              mountPath: /usr/local/bin/ssh-add
+              subPath: wrapper.sh
+            - name: openssh-scripts
+              mountPath: /usr/local/bin/ssh-agent
+              subPath: wrapper.sh
+            - name: openssh-scripts
+              mountPath: /usr/local/bin/ssh-keygen
+              subPath: wrapper.sh
+            - name: openssh-scripts
+              mountPath: /usr/local/bin/ssh-keyscan
+              subPath: wrapper.sh
+      volumes:
+        - name: openssh
+          emptyDir:
+            sizeLimit: 64Mi
+        - name: openssh-scripts
+          configMap:
+            name: openbot-openssh
+            defaultMode: 0555

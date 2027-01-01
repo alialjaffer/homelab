@@ -123,7 +123,7 @@ instances share the client, so every app gets SSO off the same session cookie.
 
 Only put it in front of things a **browser** reaches. Programmatic clients
 (Stremio addons like `nexotv`, API consumers) cannot follow an interactive OIDC
-redirect and will break. Apps with their own auth (Grafana, ArgoCD, Vaultwarden,
+redirect and will break. Apps with their own auth (Grafana, ArgoCD,
 Umami) already have a gate and generally do not need this.
 
 ## Notes

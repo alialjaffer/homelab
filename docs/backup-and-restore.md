@@ -74,7 +74,7 @@ That's it!
 
 The `offsite-backup` RecurringJob runs at 04:00 UTC and keeps 14 backups per
 volume. Only volumes labelled into the `offsite` group are backed up:
-vaultwarden, couchdb, ntfy, pihole, grafana, stremio and nexotv. The target is
+couchdb, ntfy, pihole, grafana, stremio and nexotv. The target is
 the `homelab-longhorn` R2 bucket, set in `kubernetes/infrastructure/longhorn/values.yaml`.
 
 ```bash
@@ -180,13 +180,13 @@ kubectl delete namespace umami-restore
 
 Create a volume from the backup, bind a static PV to it, and mount it in a pod
 with the fenced frontend off. Take the backup name and volume name from the
-backup list above; the values below are from the last vaultwarden run.
+backup list above; the values below are illustrative.
 
 ```yaml
 apiVersion: longhorn.io/v1beta2
 kind: Volume
 metadata:
-  name: vaultwarden-restore
+  name: restore-test
   namespace: longhorn-system
 spec:
   size: "2147483648"
@@ -197,11 +197,8 @@ spec:
 ```
 
 Wait for `restoreRequired: false` and `robustness: healthy`, then create a PV
-with `csi.volumeHandle: vaultwarden-restore`, a PVC bound to it, and a pod that
+with `csi.volumeHandle: restore-test`, a PVC bound to it, and a pod that
 mounts the PVC. Check the data, then delete the pod, PVC, PV and volume.
-
-For vaultwarden specifically, copy `db.sqlite3` and `db.sqlite3-wal` out and run
-`sqlite3 db.sqlite3 "PRAGMA integrity_check;"`. It must print `ok`.
 
 ---
 

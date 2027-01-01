@@ -14,7 +14,7 @@ volume, account, and provider sign-ins. One writer per volume.
 - `service.yaml` and `service-work.yaml` expose only the setup page on port 3000.
   `ingress-tailnet.yaml` and `ingress-work-tailnet.yaml` publish that page on the tailnet.
 - `networkpolicy.yaml` denies all ingress except the tailnet proxy on port 3000. Egress allows
-  cluster DNS, public IPv4, and the shared Vaultwarden egress proxy.
+  cluster DNS and public IPv4.
 - The `workloads` ApplicationSet creates the Argo CD Application from this directory. No separate
   Application manifest is needed.
 
@@ -26,7 +26,7 @@ volume, account, and provider sign-ins. One writer per volume.
 | Work | `openbot-work` | `openbot-work-data` | `https://openbot-work.tail6c5083.ts.net` |
 
 Each instance signs in with the account you choose. They do not share a database, keyring, or
-provider sign-in. Configure the Vaultwarden account separately in each instance. Sign in to one
+provider sign-in. Sign in to one
 account for work and another for personal if that is the split you want.
 
 The setup page can only sign a signed-out server in and show its status. It refuses a sign-in when
@@ -160,29 +160,10 @@ Alloy collects pod logs from every namespace except `kube-system`, so `namespace
 `app="openbot"` appear in Loki. The kube-prometheus stack includes `KubePodCrashLooping` and
 `KubePodNotReady`, which cover this namespace without a new rule.
 
-## Vaultwarden
-
-The vault is exposed only on the tailnet as `vaultwarden.tail6c5083.ts.net`. `vaultwarden-egress.yaml`
-creates a Tailscale egress proxy for that name and a ClusterIP Service in the `tailscale` namespace.
-The pod's `hostAliases` maps the tailnet name to that ClusterIP, so TLS still validates against the
-tailnet certificate. No cluster DNS change is needed.
-
-In each instance's OpenBot Vaultwarden connector, use `https://vaultwarden.tail6c5083.ts.net` with
-that instance's API key and master password. This is the joined-server flow, not the desktop CLI
-session-key flow. Both instances share the egress proxy, but each stores its own vault account in
-its own `/data`.
-
-The ClusterIP `10.111.255.250` is fixed. If it ever collides with another Service, change it in both
-`vaultwarden-egress.yaml` and the `hostAliases` entry. The cluster now runs the `ts-dns` DNSConfig
-and a CoreDNS `.ts.net` stub, so other pods can resolve in-cluster Tailscale names. This app keeps
-the fixed ClusterIP for the connector because the `hostAliases` entry is pinned and the Cilium
-policy allows only the egress Service on 443.
-
 ## Tailnet SSH
 
 The Talos nodes run the Tailscale extension, and the nodes route pod egress to the tailnet. The
-`openbot` Cilium policy allows TCP 22 to `100.64.0.0/10` and keeps the rest of the tailnet denied,
-except the Vaultwarden egress proxy on 443.
+`openbot` Cilium policy allows TCP 22 to `100.64.0.0/10` and keeps the rest of the tailnet denied.
 
 The pod DNS resolves in-cluster `.ts.net` proxy names through the `ts-dns` DNSConfig and the
 CoreDNS stub. Tailnet SSH still uses the target's tailnet IP: the DNS records point at in-cluster

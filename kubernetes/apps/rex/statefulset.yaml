@@ -21,10 +21,6 @@ spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
       terminationGracePeriodSeconds: 60
-      hostAliases:
-        - ip: 10.111.255.250
-          hostnames:
-            - vaultwarden.tail6c5083.ts.net
       securityContext:
         fsGroup: 1000
         fsGroupChangePolicy: OnRootMismatch

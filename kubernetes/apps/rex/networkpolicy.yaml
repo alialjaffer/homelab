@@ -32,23 +32,6 @@ spec:
           rules:
             dns:
               - matchPattern: "*"
-    # Vaultwarden, through the egress proxy in kubernetes/apps/openbot.
-    - toEndpoints:
-        - matchLabels:
-            "k8s:io.kubernetes.pod.namespace": tailscale
-            tailscale.com/parent-resource: vaultwarden-egress
-            tailscale.com/parent-resource-ns: openbot
-            tailscale.com/parent-resource-type: svc
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: TCP
-    - toCIDR:
-        - 10.111.255.250/32
-      toPorts:
-        - ports:
-            - port: "443"
-              protocol: TCP
     - toCIDRSet:
         - cidr: 0.0.0.0/0
           except:

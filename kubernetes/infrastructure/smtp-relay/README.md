@@ -5,7 +5,7 @@ A single, rate-limited SMTP egress point for the whole cluster.
 ## Why
 
 Every application that sends mail (`falcosidekick`, Alertmanager, Grafana,
-ArgoCD Notifications, Keycloak, Vaultwarden) used to talk to
+ArgoCD Notifications, Keycloak) used to talk to
 `smtp.resend.com` directly. Each one held its own copy of the Resend API key
 and each one could send as fast as it liked, so a single noisy app could burn
 through Resend's daily quota and lock out *all* email — which is exactly what
@@ -67,7 +67,6 @@ to `smtp-relay.mail.svc.cluster.local:587` (no credentials):
 | Grafana | `kubernetes/infrastructure/monitoring/values.yaml` |
 | ArgoCD Notifications | `kubernetes/bootstrap/argocd/values.yaml` |
 | Keycloak | `kubernetes/infrastructure/keycloak/keycloak-realm-*.yaml` |
-| Vaultwarden | `kubernetes/apps/vaultwarden/vaultwarden-deployment.yaml` |
 
 The senders' per-app `*-smtp-secret` SealedSecrets are now unused and can be
 pruned once this has been in place for a while.

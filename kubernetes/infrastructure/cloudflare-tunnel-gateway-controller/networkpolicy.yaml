@@ -54,13 +54,6 @@ spec:
         protocol: TCP
   - toEndpoints:
     - matchLabels:
-        "k8s:io.kubernetes.pod.namespace": vaultwarden
-    toPorts:
-    - ports:
-      - port: "80"
-        protocol: TCP
-  - toEndpoints:
-    - matchLabels:
         "k8s:io.kubernetes.pod.namespace": umami
     toPorts:
     - ports:

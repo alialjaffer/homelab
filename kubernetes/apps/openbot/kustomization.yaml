@@ -13,7 +13,6 @@ resources:
   - ingress-work-tailnet.yaml
   - networkpolicy.yaml
   - rbac-runner.yaml
-  - vaultwarden-egress.yaml
 configMapGenerator:
   - name: openbot-openssh
     namespace: openbot

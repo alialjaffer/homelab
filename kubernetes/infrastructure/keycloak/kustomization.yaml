@@ -5,19 +5,19 @@ resources:
   - postgres-cluster.yaml
   - scheduled-backup.yaml
   - objectstore.yaml
-  - objectstore-secret.sealed.yaml
+  - objectstore-secret.externalsecret.yaml
   - keycloak.yaml
   - keycloak-realm-homelab.yaml
   - keycloak-realm-external-users.yaml
   - httproute-keycloak.yaml
   - keycloak-oidc-client-grooszy.yaml
-  - harbor-oidc-secret.sealed.yaml
+  - harbor-oidc-secret.externalsecret.yaml
   - harbor-client-setup.yaml
-  - paperless-oidc-secret.sealed.yaml
+  - paperless-oidc-secret.externalsecret.yaml
   - paperless-client-setup.yaml
   - tailscale-client-setup.yaml
-  - grooszy-oidc-secret.sealed.yaml
-  - keycloak-smtp-secret.sealed.yaml
-  - keycloak-oauth2-proxy-secret.sealed.yaml
-  - tailscale-oidc-secret.sealed.yaml
+  - grooszy-oidc-secret.externalsecret.yaml
+  - keycloak-smtp-secret.externalsecret.yaml
+  - keycloak-oauth2-proxy-secret.externalsecret.yaml
+  - tailscale-oidc-secret.externalsecret.yaml
   - networkpolicy.yaml

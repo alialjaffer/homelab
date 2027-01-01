@@ -4,6 +4,6 @@ kind: Kustomization
 resources:
   - arc-namespaces.yaml
   - argocd-refresher.yaml
-  - github-app.sealed.yaml
+  - github-app.externalsecret.yaml
   - toolchain-warmer.yaml
   - podmonitor.yaml

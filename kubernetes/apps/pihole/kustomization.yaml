@@ -10,5 +10,5 @@ resources:
   - pihole-service-web.yaml
   - pihole-service-metrics.yaml
   - httproute-pihole.yaml
-  - pihole-secret.sealed.yaml
+  - pihole-secret.externalsecret.yaml
   - networkpolicy.yaml

@@ -6,11 +6,11 @@ resources:
   - postgresql-cnpg-cluster.yaml
   - scheduled-backup.yaml
   - objectstore.yaml
-  - objectstore-secret.sealed.yaml
+  - objectstore-secret.externalsecret.yaml
   - minio-cm.yaml
   - backend-deployment.yaml
   - cip-backend.yaml
-  - secrets.sealed.yaml
-  - minio-secret.sealed.yaml
-  - cloudflared/tunnel-credentials.sealed.yaml
+  - secrets.externalsecret.yaml
+  - minio-secret.externalsecret.yaml
+  - cloudflared/tunnel-credentials.externalsecret.yaml
   - networkpolicy.yaml

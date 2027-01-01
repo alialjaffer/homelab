@@ -6,14 +6,14 @@ resources:
   - cnpg-cluster.yaml
   - scheduled-backup.yaml
   - objectstore.yaml
-  - objectstore-secret.sealed.yaml
-  - fai-postgres.sealed.yaml
+  - objectstore-secret.externalsecret.yaml
+  - fai-postgres.externalsecret.yaml
   - attachments-pvc.yaml
   - backend-deployment.yaml
   - backend-service.yaml
   - frontend-deployment.yaml
   - frontend-service.yaml
   - httproute-fai.yaml
-  - fai-secret.sealed.yaml
-  - fai-stt.sealed.yaml
+  - fai-secret.externalsecret.yaml
+  - fai-stt.externalsecret.yaml
   - networkpolicy.yaml

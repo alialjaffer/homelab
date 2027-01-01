@@ -6,10 +6,10 @@ resources:
   - cnpg-cluster.yaml
   - scheduled-backup.yaml
   - objectstore.yaml
-  - objectstore-secret.sealed.yaml
+  - objectstore-secret.externalsecret.yaml
   - pvc.yaml
-  - paperless-postgres.sealed.yaml
-  - paperless-secret.sealed.yaml
+  - paperless-postgres.externalsecret.yaml
+  - paperless-secret.externalsecret.yaml
   - gotenberg-deployment.yaml
   - gotenberg-service.yaml
   - tika-deployment.yaml

@@ -2,7 +2,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - cloudflare-credentials.sealed.yaml
-  - cloudflare-tunnel-token.sealed.yaml
+  - cloudflare-credentials.externalsecret.yaml
+  - cloudflare-tunnel-token.externalsecret.yaml
   - gateway.yaml
   - networkpolicy.yaml

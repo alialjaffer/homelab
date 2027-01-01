@@ -4,10 +4,10 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - httproute-grafana.yaml
-  - grafana-github-token.sealed.yaml
-  - grafana-admin-credentials.sealed.yaml
+  - grafana-github-token.externalsecret.yaml
+  - grafana-admin-credentials.externalsecret.yaml
   - networkpolicy.yaml
   - servicemonitors.yaml
   - grafana-dashboard-smtp-relay.yaml
-  - grafana-umami-db.sealed.yaml
+  - grafana-umami-db.externalsecret.yaml
   - grafana-restart.yaml

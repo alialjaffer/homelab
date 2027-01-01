@@ -6,13 +6,13 @@ resources:
   - cnpg-cluster.yaml
   - scheduled-backup.yaml
   - objectstore.yaml
-  - objectstore-secret.sealed.yaml
+  - objectstore-secret.externalsecret.yaml
   - umami-deployment.yaml
   - umami-service.yaml
   - httproute-umami.yaml
-  - umami-postgres.sealed.yaml
-  - umami-secret.sealed.yaml
-  - umami-grafana-ro.sealed.yaml
+  - umami-postgres.externalsecret.yaml
+  - umami-secret.externalsecret.yaml
+  - umami-grafana-ro.externalsecret.yaml
   - grafana-ro-grants.yaml
   - networkpolicy.yaml
 generatorOptions:

@@ -16,6 +16,13 @@ spec:
   hostnames:
     - bao.alialjaffer.com
   rules:
-    - backendRefs:
-        - name: openbao
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: openbao
           port: 8200
+          weight: 1

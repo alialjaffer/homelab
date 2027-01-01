@@ -51,6 +51,8 @@ spec:
               value: "true"
             - name: PASSBOLT_REGISTRATION_PUBLIC
               value: "false"
+            - name: PASSBOLT_GPG_SERVER_KEY_FINGERPRINT
+              value: A78546865B603AF1AE8DE639E3B50AB9ABF01073
             - name: PASSBOLT_KEY_EMAIL
               value: passbolt@alialjaffer.com
             - name: DATASOURCES_DEFAULT_DRIVER

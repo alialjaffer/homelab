@@ -21,6 +21,22 @@ spec:
         runAsGroup: 33
         runAsNonRoot: true
         fsGroup: 33
+      initContainers:
+        - name: volume-ownership
+          image: alpine:3.21
+          command: ["sh", "-c", "chown 33:33 /gpg /jwt && chmod 770 /gpg /jwt"]
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "FOWNER"]
+          volumeMounts:
+            - name: gpg
+              mountPath: /gpg
+            - name: jwt
+              mountPath: /jwt
       containers:
         - name: passbolt
           image: passbolt/passbolt:5.19.0-1-ce-non-root@sha256:9b64b8b4e6bfb9757432f684e077458398da8a916aadda022f2c20a5631eb0e1

@@ -1,0 +1,14 @@
+Port 2222
+HostKey /home/dev/.local/state/sshd/ssh_host_mldsa44_ed25519_key
+HostKey /home/dev/.local/state/sshd/ssh_host_ed25519_key
+AuthorizedKeysFile /etc/rex-dev/authorized_keys
+AllowUsers dev
+KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
+PubkeyAcceptedAlgorithms ssh-mldsa44-ed25519
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM no
+PidFile none
+Subsystem sftp internal-sftp
+SetEnv DOCKER_HOST=unix:///run/docker/docker.sock PATH=/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin:/home/linuxbrew/.linuxbrew/bin

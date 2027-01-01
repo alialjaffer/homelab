@@ -1,0 +1,7 @@
+tap "anomalyco/tap"
+brew "argocd"
+brew "crane"
+brew "kubeseal"
+brew "sops"
+brew "talosctl"
+brew "anomalyco/tap/opencode-v2", trusted: true

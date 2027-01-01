@@ -1,0 +1,109 @@
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rex
+  namespace: rex
+spec:
+  serviceName: rex
+  replicas: 1
+  # A restart ends running programs. Delete the pod to move to the newest image.
+  updateStrategy:
+    type: OnDelete
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rex
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rex
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      hostAliases:
+        - ip: 10.111.255.250
+          hostnames:
+            - vaultwarden.tail6c5083.ts.net
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rex
+          image: harbor.alialjaffer.com/mirror/rex-dev:latest
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: ssh
+              containerPort: 2222
+          readinessProbe:
+            tcpSocket:
+              port: ssh
+          livenessProbe:
+            exec:
+              command: ["rex", "--autostart=false", "ls"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 500m
+              memory: 2Gi
+            limits:
+              memory: 8Gi
+          volumeMounts:
+            - name: home
+              mountPath: /home/dev
+            - name: docker-socket
+              mountPath: /run/docker
+            - name: ssh-key
+              mountPath: /run/secrets/rex-ssh
+              readOnly: true
+            - name: authorized-keys
+              mountPath: /etc/rex-dev/authorized_keys
+              subPath: authorized_keys
+        - name: dind
+          image: docker.io/library/docker:29-dind@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c
+          args:
+            - dockerd
+            - --host=unix:///run/docker/docker.sock
+            - --group=1000
+          securityContext:
+            privileged: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 4Gi
+          volumeMounts:
+            - name: home
+              mountPath: /home/dev
+            - name: docker-socket
+              mountPath: /run/docker
+            - name: docker-data
+              mountPath: /var/lib/docker
+      volumes:
+        - name: home
+          persistentVolumeClaim:
+            claimName: rex-home
+        - name: docker-socket
+          emptyDir: {}
+        - name: docker-data
+          emptyDir:
+            sizeLimit: 30Gi
+        - name: ssh-key
+          secret:
+            secretName: rex-ssh
+            defaultMode: 0400
+        - name: authorized-keys
+          configMap:
+            name: rex-authorized-keys

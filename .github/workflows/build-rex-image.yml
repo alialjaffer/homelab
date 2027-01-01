@@ -1,0 +1,37 @@
+name: Build Rex development image
+
+on:
+  schedule:
+    # 02:09 in Riyadh (UTC+3).
+    - cron: "9 23 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "kubernetes/apps/rex/image/**"
+      - ".github/workflows/build-rex-image.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rex-dev-image
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: arc-runner-homelab
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # One tag only: Harbor deletes untagged images every night.
+      - name: Build and push to Harbor
+        uses: ./.github/actions/build-push-image
+        with:
+          image: harbor.alialjaffer.com/mirror/rex-dev
+          tag: latest
+          context: kubernetes/apps/rex/image
+          no-cache: "true"
+          registry-username: ${{ secrets.HARBOR_USERNAME }}
+          registry-password: ${{ secrets.HARBOR_PASSWORD }}

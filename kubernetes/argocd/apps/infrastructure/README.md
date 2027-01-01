@@ -10,6 +10,10 @@ these bullets capture the _why_ behind that ordering.
   ConfigMap edits for public routes. Needs the Gateway API CRDs
   (`gateway-api`, wave -5) and Cilium's GatewayClass (`cilium-config`, wave -1).
 - `cloudnative-pg.yaml`: needed before any Postgres Cluster CR (e.g. Keycloak's DB).
+- `eso.yaml` and `eso-config.yaml`: the ESO Application files avoid the word
+  "secret" in their names because `.gitignore` drops `*secret*.yaml`. ESO
+  (wave -4) syncs after `sealed-secrets` (wave -5), because the 1Password
+  service account token is still a SealedSecret.
 - `gateway-api.yaml`: CRDs must exist before Cilium's Gateway controller starts.
 - `harbor.yaml`: LAN pull-through cache; the Pi-hole record for
   `harbor.alialjaffer.com` and the node mirrors are described in

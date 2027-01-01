@@ -5,8 +5,9 @@
 **/*credentials*.yml
 **/*creds*.yml
 
-# Allow sealed secrets (safe to commit)
+# Allow sealed secrets and ExternalSecret manifests (safe to commit)
 !**/*.sealed.yaml
+!**/*.externalsecret.yaml
 
 # Allow templates
 !**/*.template*

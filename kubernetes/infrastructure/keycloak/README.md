@@ -14,8 +14,7 @@
   so both realms exist as soon as Keycloak comes up. An import only *creates* a
   realm, it never updates one that already exists, so runtime edits are not
   reverted and spec changes require deleting/re-creating the realm to take effect.
-- `keycloak-smtp-secret.sealed.yaml`: the Resend SMTP password (same credentials
-  as the former Vaultwarden one), consumed by both realm imports through `spec.placeholders`.
+- `keycloak-smtp-secret.sealed.yaml`: the Resend SMTP password, consumed by both realm imports through `spec.placeholders`.
   Only the password is secret, the username is literally `resend`.
 - `postgres-cluster.yaml`: CNPG auto-generates app credentials into the
   `keycloak-db-app` Secret (keys: username, password, dbname, host, port, uri, ...).
